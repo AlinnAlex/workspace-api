@@ -1,0 +1,10 @@
+// The database schema. No models yet: the first table arrives in lesson 8.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
