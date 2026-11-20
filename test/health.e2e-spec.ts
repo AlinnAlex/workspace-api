@@ -1,14 +1,12 @@
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
-import { PrismaPg } from '@prisma/adapter-pg';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
-import { PrismaClient } from '../src/generated/prisma/client.js';
 import { DATABASE_URL } from '../src/prisma/prisma.constants.js';
 
-// Pre-applied in lesson-001-start. Needs the database from compose.yaml
-// running (`docker compose up -d --wait`) and a .env file.
+// Needs the database from compose.yaml running (`docker compose up -d --wait`)
+// and a .env file.
 describe('GET /health', () => {
   let app: INestApplication<App> | undefined;
 
@@ -17,8 +15,10 @@ describe('GET /health', () => {
     app = undefined;
   });
 
+  // Boots the whole app. With `databaseUrl`, the real PrismaService is built
+  // as usual, but Nest hands it this URL instead of the one from .env.
   async function boot(databaseUrl?: string): Promise<INestApplication<App>> {
-       let builder = Test.createTestingModule({ imports: [AppModule] });
+    let builder = Test.createTestingModule({ imports: [AppModule] });
     if (databaseUrl) {
       builder = builder.overrideProvider(DATABASE_URL).useValue(databaseUrl);
     }
@@ -41,14 +41,8 @@ describe('GET /health', () => {
   });
 
   it('answers 503, not 500, when the database is unreachable', async () => {
-    // A real client pointed at a port where nothing listens, so the failure
-    // is a real connection error from the real driver, not a mock.
-    const unreachable = new PrismaClient({
-      adapter: new PrismaPg({
-        connectionString:
-          'postgresql://workspace:workspace@127.0.0.1:1/workspace',
-      }),
-    });
+    // A port where nothing listens: the failure is a real connection error
+    // from the real driver, not a mock.
     app = await boot('postgresql://workspace:workspace@127.0.0.1:1/workspace');
 
     await request(app.getHttpServer())

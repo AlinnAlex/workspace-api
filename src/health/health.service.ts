@@ -10,13 +10,12 @@ export interface HealthReport {
 export class HealthService {
   private readonly logger = new Logger(HealthService.name);
 
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async check(): Promise<HealthReport> {
     try {
       await this.prisma.ping();
       return { status: 'ok', database: 'up' };
-
     } catch (err) {
       // A database that can't be reached is an expected answer for a health
       // check, not a bug: report it, and keep the details in our own log.
