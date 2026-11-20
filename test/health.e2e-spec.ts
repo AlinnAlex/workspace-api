@@ -5,7 +5,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
-import { PrismaService } from '../src/prisma/prisma.service.js';
+import { DATABASE_URL } from '../src/prisma/prisma.constants.js';
 
 // Pre-applied in lesson-001-start. Needs the database from compose.yaml
 // running (`docker compose up -d --wait`) and a .env file.
@@ -17,10 +17,10 @@ describe('GET /health', () => {
     app = undefined;
   });
 
-  async function boot(prisma?: PrismaClient): Promise<INestApplication<App>> {
-    let builder = Test.createTestingModule({ imports: [AppModule] });
-    if (prisma) {
-      builder = builder.overrideProvider(PrismaService).useValue(prisma);
+  async function boot(databaseUrl?: string): Promise<INestApplication<App>> {
+       let builder = Test.createTestingModule({ imports: [AppModule] });
+    if (databaseUrl) {
+      builder = builder.overrideProvider(DATABASE_URL).useValue(databaseUrl);
     }
     const moduleRef = await builder.compile();
     const nestApp = moduleRef.createNestApplication<INestApplication<App>>({
@@ -49,7 +49,7 @@ describe('GET /health', () => {
           'postgresql://workspace:workspace@127.0.0.1:1/workspace',
       }),
     });
-    app = await boot(unreachable);
+    app = await boot('postgresql://workspace:workspace@127.0.0.1:1/workspace');
 
     await request(app.getHttpServer())
       .get('/health')

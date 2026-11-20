@@ -6,4 +6,3 @@ import { PrismaModule } from './prisma/prisma.module.js';
   imports: [PrismaModule, HealthModule],
 })
 export class AppModule {}
-

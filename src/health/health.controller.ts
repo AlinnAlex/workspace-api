@@ -16,4 +16,3 @@ export class HealthController {
     return report;
   }
 }
-
