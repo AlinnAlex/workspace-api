@@ -1,3 +1,4 @@
+import type { LogLevel } from '@nestjs/common';
 import { z } from 'zod';
 
 /**
@@ -13,6 +14,8 @@ export abstract class AppConfig {
   abstract readonly port: number;
   /** Postgres connection string. It contains the password: never log it. */
   abstract readonly databaseUrl: string;
+  /** The least severe level that gets logged; every level above it does too. */
+  abstract readonly logLevel: LogLevel;
 }
 
 // The message for a variable that's missing, or for one that's set but wrong.
@@ -33,6 +36,13 @@ const envSchema = z.object({
     protocol: /^postgres(ql)?$/,
     error: problem('must be a postgresql:// URL'),
   }),
+  // Nest's level names, least severe first. 'log' is what other loggers call
+  // 'info'.
+  LOG_LEVEL: z
+    .enum(['verbose', 'debug', 'log', 'warn', 'error', 'fatal'], {
+      error: problem('must be one of verbose, debug, log, warn, error, fatal'),
+    })
+    .default('log'),
 });
 
 /**
@@ -58,5 +68,6 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
   return Object.freeze({
     port: result.data.PORT,
     databaseUrl: result.data.DATABASE_URL,
+    logLevel: result.data.LOG_LEVEL,
   });
 }

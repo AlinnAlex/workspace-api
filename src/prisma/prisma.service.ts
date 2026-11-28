@@ -6,7 +6,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client.js';
+import { PrismaClient, type Prisma } from '../generated/prisma/client.js';
 import { DATABASE_URL } from './prisma.constants.js';
 
 /**
@@ -14,8 +14,12 @@ import { DATABASE_URL } from './prisma.constants.js';
  * class that asks for it, so the whole app shares one connection pool.
  */
 @Injectable()
+// The type argument tells TypeScript the client emits 'query' events, so
+// that $on('query', ...) below type-checks.
 export class PrismaService
-  extends PrismaClient
+  extends PrismaClient<
+    Prisma.PrismaClientOptions & { log: [{ emit: 'event'; level: 'query' }] }
+  >
   implements OnModuleInit, OnModuleDestroy
 {
   private readonly logger = new Logger(PrismaService.name);
@@ -26,8 +30,18 @@ export class PrismaService
     // Prisma 7 talks to Postgres through a driver adapter: here `pg`, the
     // usual Node driver, which also owns the connection pool.
     const adapter = new PrismaPg({ connectionString: databaseUrl });
-    // Print every SQL statement Prisma sends, so the SQL is never a mystery.
-    super({ adapter, log: ['query'] });
+    // Hand every SQL statement Prisma sends to us as an event, instead of
+    // letting Prisma print it to the terminal itself.
+    super({ adapter, log: [{ emit: 'event', level: 'query' }] });
+
+    // Log it through Nest's logger, at debug level (LOG_LEVEL=debug shows it),
+    // so it comes out in the same format as every other line. The statement
+    // only: the parameters can hold personal data and secrets.
+    this.$on('query', (event) => {
+      this.logger.debug(event.query, {
+        durationMs: Math.round(event.duration),
+      });
+    });
   }
 
   /** Runs the cheapest statement Postgres can answer. Throws if it can't. */

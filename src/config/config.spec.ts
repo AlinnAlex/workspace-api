@@ -9,16 +9,21 @@ const valid = {
 
 describe('loadConfig', () => {
   it('returns typed values from a valid environment', () => {
-    expect(loadConfig(valid)).toEqual({
+    expect(loadConfig({ ...valid, LOG_LEVEL: 'debug' })).toEqual({
       port: 8080,
       databaseUrl: valid.DATABASE_URL,
+      logLevel: 'debug',
     });
   });
 
   it('keeps only the variables it knows about', () => {
     const config = loadConfig({ ...valid, HOME: '/home/alin', SHELL: 'bash' });
 
-    expect(Object.keys(config).sort()).toEqual(['databaseUrl', 'port']);
+    expect(Object.keys(config).sort()).toEqual([
+      'databaseUrl',
+      'logLevel',
+      'port',
+    ]);
   });
 
   it('uses port 3000 when PORT is not set or empty', () => {
@@ -29,6 +34,18 @@ describe('loadConfig', () => {
   it.each(['3O00', '0', '70000', '30.5'])('rejects PORT=%s', (port) => {
     expect(() => loadConfig({ ...valid, PORT: port })).toThrow(
       'PORT must be a whole number from 1 to 65535',
+    );
+  });
+
+  it("logs at level 'log' when LOG_LEVEL is not set or empty", () => {
+    expect(loadConfig(valid).logLevel).toBe('log');
+    expect(loadConfig({ ...valid, LOG_LEVEL: '' }).logLevel).toBe('log');
+  });
+
+  it('rejects a LOG_LEVEL Nest does not know', () => {
+    // 'info' is the usual name elsewhere; Nest calls that level 'log'.
+    expect(() => loadConfig({ ...valid, LOG_LEVEL: 'info' })).toThrow(
+      'LOG_LEVEL must be one of verbose, debug, log, warn, error, fatal',
     );
   });
 
