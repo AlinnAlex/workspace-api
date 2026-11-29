@@ -17,7 +17,9 @@ import { AppLogger } from './app-logger.js';
           // Fields passed as an object (logger.log('message', { status }))
           // go at the top level of the line, next to "message".
           flattenParams: true,
-          redact: ['password', 'token', 'secret', 'authorization', 'cookie']
+          // A safety net: these keys are masked wherever they appear in a
+          // logged object. Text inside the message itself is not.
+          redact: ['password', 'token', 'secret', 'authorization', 'cookie'],
         }),
       inject: [AppConfig],
     },

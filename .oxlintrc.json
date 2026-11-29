@@ -7,6 +7,50 @@
     "import/no-cycle": "error",
     "node/no-process-env": "error"
   },
+  "overrides": [
+    {
+      "files": ["src/**/*.controller.ts", "src/cli/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/prisma/*", "**/generated/**", "**/*.repository.js"],
+                "message": "Entry points (controllers, CLI commands) call services, never the database."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/**/*.service.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/prisma/*", "**/generated/**"],
+                "message": "Services reach the database through a repository."
+              },
+              {
+                "group": ["express"],
+                "message": "Services don't know about HTTP."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/prisma/**/*.ts", "src/health/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ],
   "env": {
     "node": true
   }

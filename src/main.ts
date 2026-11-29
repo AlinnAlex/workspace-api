@@ -4,8 +4,12 @@ import { AppConfig } from './config/config.js';
 import { AppLogger } from './logging/app-logger.js';
 
 async function bootstrap() {
-   const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  // Nest logs while it builds the app, before AppLogger exists (AppLogger
+  // needs the configuration). bufferLogs holds those lines back until
+  // useLogger() installs it, so they come out as JSON too.
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(AppLogger));
+
   const config = app.get(AppConfig);
   await app.listen(config.port);
 }

@@ -16,4 +16,3 @@ export class AppLogger extends ConsoleLogger {
     return requestId === undefined ? line : { ...line, requestId };
   }
 }
-

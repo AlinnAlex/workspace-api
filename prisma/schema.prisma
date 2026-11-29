@@ -1,4 +1,6 @@
-// The database schema. No models yet: the first table arrives in lesson 8.
+// The database schema. `npx prisma migrate dev --name <change>` turns a change
+// here into a new file in prisma/migrations; `npx prisma migrate deploy` applies
+// the files that haven't run yet.
 
 generator client {
   provider = "prisma-client"
@@ -7,4 +9,28 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+/// The organization's subscription level. Only the operator changes it.
+enum Plan {
+  free
+  team
+  enterprise
+
+  @@map("plan")
+}
+
+/// The tenant: a company's private space.
+model Organization {
+  // UUIDv7, made by Postgres 18: unique like any UUID, and roughly in creation
+  // order, which keeps the primary-key index compact.
+  id        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name      String
+  // The unique constraint is the rule: two organizations can never share a
+  // slug, whatever the code above the database checks or forgets to check.
+  slug      String   @unique
+  plan      Plan     @default(free)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("organizations")
 }

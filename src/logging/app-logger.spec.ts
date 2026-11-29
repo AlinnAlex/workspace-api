@@ -2,9 +2,9 @@ import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { setTimeout } from 'node:timers/promises';
 import { AppConfig } from '../config/config.js';
-import { runWithRequestContext } from './request-context.js';
-import { LoggingModule } from './logging-module.js';
 import { AppLogger } from './app-logger.js';
+import { LoggingModule } from './logging.module.js';
+import { runWithRequestContext } from './request-context.js';
 
 // Builds the AppLogger exactly as the app does, from LoggingModule, with a
 // configuration given here instead of read from the environment.

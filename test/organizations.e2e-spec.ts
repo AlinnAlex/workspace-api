@@ -1,0 +1,99 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { AppModule } from '../src/app.module.js';
+
+// What these tests check is what a client sees: status codes and bodies. They
+// say nothing about how the code is arranged, so they pass the same before and
+// after lesson 7 splits the controller into layers.
+//
+// Needs the database from compose.yaml running, with the migrations applied
+// (`npx prisma migrate deploy`). Every test uses its own slug, so the tests
+// don't depend on each other or on rows left from earlier runs.
+describe('organizations', () => {
+  let app: INestApplication<App>;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication({ logger: false });
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  // A slug no other test (or earlier run) has used: "test-" and 12 hex digits.
+  function uniqueSlug(): string {
+    return `test-${randomUUID().slice(-12)}`;
+  }
+
+  function create(body: object): request.Test {
+    return request(app.getHttpServer()).post('/organizations').send(body);
+  }
+
+  describe('POST /organizations', () => {
+    it('creates an organization on the free plan', async () => {
+      const slug = uniqueSlug();
+
+      const res = await create({ name: 'Acme Corp', slug }).expect(201);
+
+      expect(res.body).toMatchObject({ name: 'Acme Corp', slug, plan: 'free' });
+    });
+
+    it('derives the slug from the name when none is given', async () => {
+      // A unique name, so the derived slug is unique too.
+      const suffix = randomUUID().slice(-12);
+
+      const res = await create({ name: `Școala Mea ${suffix}` }).expect(201);
+
+      expect(res.body).toMatchObject({ slug: `scoala-mea-${suffix}` });
+    });
+
+    it('answers 409 when the slug is taken', async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'First', slug }).expect(201);
+
+      await create({ name: 'Second', slug }).expect(409);
+    });
+
+    it('answers 400 for a reserved slug', async () => {
+      await create({ name: 'Admin', slug: 'admin' }).expect(400);
+    });
+
+    it('answers 400 for a slug with characters a URL would mangle', async () => {
+      await create({ name: 'Acme', slug: 'Acme Corp!' }).expect(400);
+    });
+
+    it('answers 400 for an empty name', async () => {
+      await create({ name: '   ', slug: uniqueSlug() }).expect(400);
+    });
+
+    it('answers 400 when the name is not a string', async () => {
+      await create({ name: 42, slug: uniqueSlug() }).expect(400);
+    });
+  });
+
+  describe('GET /organizations/:slug', () => {
+    it('returns the organization', async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'Acme Corp', slug }).expect(201);
+
+      const res = await request(app.getHttpServer())
+        .get(`/organizations/${slug}`)
+        .expect(200);
+
+      expect(res.body).toMatchObject({ name: 'Acme Corp', slug });
+    });
+
+    it('answers 404 for a slug nobody has', async () => {
+      await request(app.getHttpServer())
+        .get(`/organizations/${uniqueSlug()}`)
+        .expect(404);
+    });
+  });
+});
