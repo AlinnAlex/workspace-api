@@ -13,4 +13,3 @@ import { OrganizationsService } from './organizations.service.js';
   exports: [OrganizationsService],
 })
 export class OrganizationsModule {}
-

@@ -9,6 +9,12 @@ export interface NewOrganization {
   slug: string;
 }
 
+/** The fields a use case may change. The slug isn't one: it never changes. */
+export interface OrganizationChanges {
+  name?: string;
+  plan?: Plan;
+}
+
 /**
  * The only class that reads and writes the organizations table. It speaks
  * Prisma below and the app's own types and errors above, so nothing above it
@@ -36,11 +42,14 @@ export class OrganizationsRepository {
     }
   }
 
-  /** Changes the plan. Returns null if no organization has this slug. */
-  async setPlan(slug: string, plan: Plan): Promise<Organization | null> {
+  /** Changes the given fields. Returns null if no organization has this slug. */
+  async update(
+    slug: string,
+    changes: OrganizationChanges,
+  ): Promise<Organization | null> {
     const [updated] = await this.prisma.organization.updateManyAndReturn({
       where: { slug },
-      data: { plan },
+      data: changes,
     });
     return updated ?? null;
   }

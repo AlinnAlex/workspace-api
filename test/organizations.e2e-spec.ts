@@ -5,9 +5,9 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 
-// What these tests check is what a client sees: status codes and bodies. They
-// say nothing about how the code is arranged, so they pass the same before and
-// after lesson 7 splits the controller into layers.
+// What these tests check is what a client sees: status codes, headers and
+// bodies. They say nothing about how the code is arranged (lesson 7), only
+// about the contract: which URL, which method, which status (lesson 8).
 //
 // Needs the database from compose.yaml running, with the migrations applied
 // (`npx prisma migrate deploy`). Every test uses its own slug, so the tests
@@ -36,6 +36,16 @@ describe('organizations', () => {
     return request(app.getHttpServer()).post('/organizations').send(body);
   }
 
+  function update(slug: string, body: object): request.Test {
+    return request(app.getHttpServer())
+      .patch(`/organizations/${slug}`)
+      .send(body);
+  }
+
+  function get(path: string): request.Test {
+    return request(app.getHttpServer()).get(path);
+  }
+
   describe('POST /organizations', () => {
     it('creates an organization on the free plan', async () => {
       const slug = uniqueSlug();
@@ -43,6 +53,25 @@ describe('organizations', () => {
       const res = await create({ name: 'Acme Corp', slug }).expect(201);
 
       expect(res.body).toMatchObject({ name: 'Acme Corp', slug, plan: 'free' });
+    });
+
+    it('says where the new organization lives', async () => {
+      const slug = uniqueSlug();
+
+      const res = await create({ name: 'Acme Corp', slug }).expect(201);
+
+      expect(res.headers.location).toBe(`/organizations/${slug}`);
+    });
+
+    it('gives a Location that leads to the organization it created', async () => {
+      const created = await create({
+        name: 'Acme Corp',
+        slug: uniqueSlug(),
+      }).expect(201);
+
+      const res = await get(created.headers.location ?? '').expect(200);
+
+      expect(res.body).toEqual(created.body);
     });
 
     it('derives the slug from the name when none is given', async () => {
@@ -83,17 +112,71 @@ describe('organizations', () => {
       const slug = uniqueSlug();
       await create({ name: 'Acme Corp', slug }).expect(201);
 
-      const res = await request(app.getHttpServer())
-        .get(`/organizations/${slug}`)
-        .expect(200);
+      const res = await get(`/organizations/${slug}`).expect(200);
 
       expect(res.body).toMatchObject({ name: 'Acme Corp', slug });
     });
 
     it('answers 404 for a slug nobody has', async () => {
-      await request(app.getHttpServer())
-        .get(`/organizations/${uniqueSlug()}`)
-        .expect(404);
+      await get(`/organizations/${uniqueSlug()}`).expect(404);
+    });
+  });
+
+  describe('PATCH /organizations/:slug', () => {
+    it('renames the organization and keeps its slug', async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'Acme Corp', slug }).expect(201);
+
+      const res = await update(slug, { name: '  Acme Inc  ' }).expect(200);
+
+      expect(res.body).toMatchObject({ name: 'Acme Inc', slug });
+      const after = await get(`/organizations/${slug}`).expect(200);
+      expect(after.body).toMatchObject({ name: 'Acme Inc' });
+    });
+
+    it('gives the same answer when the same change is sent twice', async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'Acme Corp', slug }).expect(201);
+
+      const first = await update(slug, { name: 'Acme Inc' }).expect(200);
+      const second = await update(slug, { name: 'Acme Inc' }).expect(200);
+
+      expect(second.body).toEqual(first.body);
+    });
+
+    it('answers 404 for a slug nobody has', async () => {
+      const slug = uniqueSlug();
+
+      const res = await update(slug, { name: 'Acme Inc' }).expect(404);
+
+      // The service's answer, not "Cannot PATCH ...": the route must exist.
+      expect(res.body).toMatchObject({
+        message: `organization "${slug}" not found`,
+      });
+    });
+
+    it('answers 400 for an empty name', async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'Acme Corp', slug }).expect(201);
+
+      await update(slug, { name: '   ' }).expect(400);
+    });
+
+    it('answers 400 when the body has no name', async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'Acme Corp', slug }).expect(201);
+
+      await update(slug, {}).expect(400);
+    });
+
+    it('never changes the plan (SPEC section 5)', async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'Acme Corp', slug }).expect(201);
+
+      await update(slug, { name: 'Acme Inc', plan: 'enterprise' }).expect(200);
+
+      const after = await get(`/organizations/${slug}`).expect(200);
+      expect(after.body).toMatchObject({ plan: 'free' });
     });
   });
 });

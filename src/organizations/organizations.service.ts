@@ -23,12 +23,7 @@ export class OrganizationsService {
 
   /** Throws InvalidInputError if a rule is broken, ConflictError if the slug is taken. */
   async create(input: CreateOrganizationInput): Promise<Organization> {
-    const name = input.name.trim();
-    if (name.length < 1 || name.length > MAX_NAME_LENGTH) {
-      throw new InvalidInputError(
-        `name must be 1 to ${MAX_NAME_LENGTH} characters`,
-      );
-    }
+    const name = checkName(input.name);
     const slug = input.slug ?? deriveSlug(name);
     checkSlug(slug);
 
@@ -46,14 +41,41 @@ export class OrganizationsService {
     return organization;
   }
 
-  /** Throws NotFoundError if no organization has this slug. */
-  async setPlan(slug: string, plan: Plan): Promise<Organization> {
-    const organization = await this.repository.setPlan(slug, plan);
+  /**
+   * Gives the organization a new name. The slug stays as it was, so links to
+   * the organization keep working.
+   *
+   * Throws InvalidInputError if the name breaks a rule, NotFoundError if no
+   * organization has this slug.
+   */
+  async rename(slug: string, newName: string): Promise<Organization> {
+    const name = checkName(newName);
+    const organization = await this.repository.update(slug, { name });
     if (organization === null) {
       throw notFound(slug);
     }
     return organization;
   }
+
+  /** Throws NotFoundError if no organization has this slug. */
+  async setPlan(slug: string, plan: Plan): Promise<Organization> {
+    const organization = await this.repository.update(slug, { plan });
+    if (organization === null) {
+      throw notFound(slug);
+    }
+    return organization;
+  }
+}
+
+/** The name rule, the same for a new organization and a renamed one. */
+function checkName(name: string): string {
+  const trimmed = name.trim();
+  if (trimmed.length < 1 || trimmed.length > MAX_NAME_LENGTH) {
+    throw new InvalidInputError(
+      `name must be 1 to ${MAX_NAME_LENGTH} characters`,
+    );
+  }
+  return trimmed;
 }
 
 function notFound(slug: string): NotFoundError {
