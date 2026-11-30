@@ -106,15 +106,13 @@ describe('organizations', () => {
       await create({ name: 42, slug: uniqueSlug() }).expect(400);
     });
 
-    // Lesson 9: a form shows every problem at once, so the answer names them all.
+    // Lesson 9: a form shows every problem at once, so the answer names them
+    // all. Lesson 10: each one says where it is (test/problem-details...).
     it('names every field that has the wrong type, not only the first', async () => {
       const res = await create({ name: 42, slug: 7 }).expect(400);
 
       expect(res.body).toMatchObject({
-        message: [
-          expect.stringMatching(/^name: /),
-          expect.stringMatching(/^slug: /),
-        ],
+        errors: [{ pointer: '#/name' }, { pointer: '#/slug' }],
       });
     });
 
@@ -183,7 +181,7 @@ describe('organizations', () => {
 
       // The service's answer, not "Cannot PATCH ...": the route must exist.
       expect(res.body).toMatchObject({
-        message: `organization "${slug}" not found`,
+        detail: `organization "${slug}" not found`,
       });
     });
 
@@ -207,9 +205,7 @@ describe('organizations', () => {
 
       const res = await update(slug, { name: 42 }).expect(400);
 
-      expect(res.body).toMatchObject({
-        message: [expect.stringMatching(/^name: /)],
-      });
+      expect(res.body).toMatchObject({ errors: [{ pointer: '#/name' }] });
     });
 
     it('never changes the slug (SPEC section 5)', async () => {

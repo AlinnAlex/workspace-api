@@ -4,7 +4,7 @@ import {
   type MiddlewareConsumer,
   type NestModule,
 } from '@nestjs/common';
-import { APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { AccessLogMiddleware } from './common/access-log.middleware.js';
 import { ConfigModule } from './config/config.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -12,6 +12,8 @@ import { LoggingModule } from './logging/logging.module.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
 import { RequestContextMiddleware } from './logging/request-context.middleware.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { ProblemDetailsFilter } from './common/problem-details.filter.js';
+import { RequestValidationException } from './common/problem-details.js';
 
 @Module({
   // ConfigModule and LoggingModule are here for main.ts, which reads the port
@@ -27,7 +29,15 @@ import { PrismaModule } from './prisma/prisma.module.js';
     // Checks every parameter that declares a schema, such as
     // `@Body({ schema })`, and answers 400 listing every problem. A parameter
     // without a schema passes through unchecked.
-    { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
+        {
+      provide: APP_PIPE,
+      useValue: new StandardSchemaValidationPipe({
+        // Keep each problem with its path, for the `errors` of the response.
+        exceptionFactory: (issues) => new RequestValidationException(issues),
+      }),
+    },
+
+    { provide: APP_FILTER, useClass: ProblemDetailsFilter }
   ],
 })
 export class AppModule implements NestModule {

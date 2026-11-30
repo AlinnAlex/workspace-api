@@ -19,7 +19,7 @@ const MAX_NAME_LENGTH = 100;
  */
 @Injectable()
 export class OrganizationsService {
-  constructor(private readonly repository: OrganizationsRepository) {}
+  constructor(private readonly repository: OrganizationsRepository) { }
 
   /** Throws InvalidInputError if a rule is broken, ConflictError if the slug is taken. */
   async create(input: CreateOrganizationInput): Promise<Organization> {
@@ -57,7 +57,7 @@ export class OrganizationsService {
     return organization;
   }
 
-    /** Changes the fields in `changes`. Throws NotFoundError if no organization has this slug. */
+  /** Changes the fields in `changes`. Throws NotFoundError if no organization has this slug. */
   async update(
     slug: string,
     changes: OrganizationChanges,
@@ -90,7 +90,9 @@ function checkName(name: string): string {
   if (trimmed.length < 1 || trimmed.length > MAX_NAME_LENGTH) {
     throw new InvalidInputError(
       `name must be 1 to ${MAX_NAME_LENGTH} characters`,
+      'name',
     );
+
   }
   return trimmed;
 }

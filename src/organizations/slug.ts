@@ -34,9 +34,12 @@ export function checkSlug(slug: string): void {
   ) {
     throw new InvalidInputError(
       `slug must be ${MIN_LENGTH} to ${MAX_LENGTH} lowercase letters, digits and single dashes`,
+      'slug',
     );
+
   }
   if (RESERVED_SLUGS.has(slug)) {
-    throw new InvalidInputError(`slug "${slug}" is reserved`);
+    throw new InvalidInputError(`slug "${slug}" is reserved`, 'slug');
+
   }
 }

@@ -1,21 +1,11 @@
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Res,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { toHttpException } from '../common/http-errors.js';
 import type { Organization } from './organization.js';
 import {
   createOrganizationBody,
-  type UpdateOrganizationBody,
-  type CreateOrganizationBody,
   updateOrganizationBody,
+  type CreateOrganizationBody,
+  type UpdateOrganizationBody,
 } from './organizations.dto.js';
 import { OrganizationsService } from './organizations.service.js';
 
@@ -26,6 +16,9 @@ import { OrganizationsService } from './organizations.service.js';
  * One resource, two URLs: the collection `/organizations` and one
  * organization `/organizations/:slug`. The method says what to do with it,
  * and the status code says how it went.
+ *
+ * No try/catch: an error a service throws goes on to ProblemDetailsFilter,
+ * which answers for every route the same way.
  */
 @Controller('organizations')
 export class OrganizationsController {
@@ -39,53 +32,22 @@ export class OrganizationsController {
     // Nest leaves the whole response to this code.
     @Res({ passthrough: true }) response: Response,
   ): Promise<Organization> {
-    try {
-      const organization = await this.organizations.create(body);
-      response.location(`/organizations/${organization.slug}`);
-      return organization;
-    } catch (error) {
-      throw toHttpException(error);
-    }
+    const organization = await this.organizations.create(body);
+    response.location(`/organizations/${organization.slug}`);
+    return organization;
   }
 
   @Get(':slug')
-  async findOne(@Param('slug') slug: string): Promise<Organization> {
-    try {
-      return await this.organizations.findBySlug(slug);
-    } catch (error) {
-      throw toHttpException(error);
-    }
+  findOne(@Param('slug') slug: string): Promise<Organization> {
+    return this.organizations.findBySlug(slug);
   }
 
-    /** Changes the fields the body names; 200 with the organization as it is now. */
   /** Changes the fields the body names; 200 with the organization as it is now. */
   @Patch(':slug')
-  async update(
+  update(
     @Param('slug') slug: string,
     @Body({ schema: updateOrganizationBody }) body: UpdateOrganizationBody,
   ): Promise<Organization> {
-    try {
-      return await this.organizations.rename(slug, body.name);
-    } catch (error) {
-      throw toHttpException(error);
-    }
+    return this.organizations.rename(slug, body.name);
   }
-}
-
-
-// A PATCH body holds only the fields to change. The name is the only one a
-// client may change today, so a PATCH without it has nothing to do.
-function readUpdateBody(body: unknown): { name: string } {
-  const { name } = readObject(body);
-  if (typeof name !== 'string') {
-    throw new BadRequestException('name must be a string');
-  }
-  return { name };
-}
-
-function readObject(body: unknown): Record<string, unknown> {
-  if (typeof body !== 'object' || body === null) {
-    throw new BadRequestException('the body must be a JSON object');
-  }
-  return body as Record<string, unknown>;
 }
