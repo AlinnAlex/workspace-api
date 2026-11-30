@@ -36,3 +36,25 @@ export class InvalidInputError extends DomainError {
   }
 }
 
+/**
+ * An Error for anything thrown. JavaScript lets code throw any value; this
+ * wraps whatever isn't an Error, so a log line always has a name, a message
+ * and a stack.
+ */
+export function asError(value: unknown): Error {
+  if (value instanceof Error) {
+    return value;
+  }
+  // A thrown string, number or boolean is kept as the `cause`, which the
+  // logger prints. Anything else is not: the logger would print a whole
+  // object, which could hold anything, a password included.
+  const isPlainValue =
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean';
+  return new Error(
+    'a value that is not an Error was thrown',
+    isPlainValue ? { cause: value } : undefined,
+  );
+}
+

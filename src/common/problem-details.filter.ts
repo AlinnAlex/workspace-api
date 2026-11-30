@@ -8,7 +8,7 @@ import {
 import type { Response } from 'express';
 import { STATUS_CODES } from 'node:http';
 import { currentRequestId } from '../logging/request-context.js';
-import { ConflictError, InvalidInputError, NotFoundError } from './errors.js';
+import { asError, ConflictError, InvalidInputError, NotFoundError } from './errors.js';
 import {
   RequestValidationException,
   toPointer,
@@ -73,7 +73,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     // and can name files, tables, hosts or values from the request, so it goes
     // to the log only. A DomainError with no branch above lands here too:
     // that's a bug in this filter, not the client's fault.
-    this.logger.error('unexpected error', exception);
+    this.logger.error('unexpected error', asError(exception));
     return problem(
       500,
       'Something went wrong on our side. If it keeps happening, contact support with the request ID.',

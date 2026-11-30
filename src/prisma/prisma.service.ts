@@ -8,6 +8,7 @@ import {
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, type Prisma } from '../generated/prisma/client.js';
 import { DATABASE_URL } from './prisma.constants.js';
+import { connectionFailure } from './connection-failure.js';
 
 /**
  * The app's database client. Nest creates one instance and hands it to every
@@ -51,12 +52,16 @@ export class PrismaService
 
   // Say at startup whether the database answers. The app starts either way:
   // while it's down, GET /health answers 503.
-  async onModuleInit(): Promise<void> {
+    async onModuleInit(): Promise<void> {
     try {
       await this.ping();
       this.logger.log('database reachable');
-    } catch {
-      this.logger.warn('database not reachable at startup');
+    } catch (error) {
+      const failure = connectionFailure(error);
+      if (failure === undefined) {
+        throw error;
+      }
+      this.logger.warn('database not reachable at startup', { failure });
     }
   }
 

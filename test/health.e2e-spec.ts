@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { DATABASE_URL } from '../src/prisma/prisma.constants.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 
 // Needs the database from compose.yaml running (`docker compose up -d --wait`)
 // and a .env file.
@@ -49,5 +50,34 @@ describe('GET /health', () => {
       .get('/health')
       .expect(503)
       .expect({ status: 'error', database: 'down' });
+  });
+
+  it('answers 500, not 503, when the check itself is broken', async () => {
+    // A bug in our code, not an outage: here a PrismaService that throws a
+    // TypeError, as a typo or a missing provider would.
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue({
+        ping: () =>
+          Promise.reject(
+            new TypeError(
+              "Cannot read properties of undefined (reading '$queryRaw')",
+            ),
+          ),
+      })
+      .compile();
+    app = moduleRef.createNestApplication<INestApplication<App>>({
+      logger: false,
+    });
+    await app.init();
+
+    const response = await request(app.getHttpServer())
+      .get('/health')
+      .expect(500)
+      .expect('Content-Type', /application\/problem\+json/);
+
+    // The monitor learns that something is wrong on our side, and nothing
+    // more: the TypeError's text stays in the log.
+    expect(JSON.stringify(response.body)).not.toContain('queryRaw');
   });
 });

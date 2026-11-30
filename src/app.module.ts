@@ -23,7 +23,7 @@ import { RequestValidationException } from './common/problem-details.js';
     LoggingModule,
     PrismaModule,
     HealthModule,
-    OrganizationsModule,
+    OrganizationsModule
   ],
   providers: [
     // Checks every parameter that declares a schema, such as
