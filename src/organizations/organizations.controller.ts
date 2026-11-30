@@ -12,9 +12,12 @@ import type { Response } from 'express';
 import { toHttpException } from '../common/http-errors.js';
 import type { Organization } from './organization.js';
 import {
-  OrganizationsService,
-  type CreateOrganizationInput,
-} from './organizations.service.js';
+  createOrganizationBody,
+  type UpdateOrganizationBody,
+  type CreateOrganizationBody,
+  updateOrganizationBody,
+} from './organizations.dto.js';
+import { OrganizationsService } from './organizations.service.js';
 
 /**
  * The HTTP way into the organizations use cases. It turns a request into a
@@ -31,14 +34,13 @@ export class OrganizationsController {
   /** 201 with the new organization, and its URL in `Location`. */
   @Post()
   async create(
-    @Body() body: unknown,
+    @Body({ schema: createOrganizationBody }) body: CreateOrganizationBody,
     // passthrough: Nest still sends what the method returns. Without it,
     // Nest leaves the whole response to this code.
     @Res({ passthrough: true }) response: Response,
   ): Promise<Organization> {
-    const input = readCreateBody(body);
     try {
-      const organization = await this.organizations.create(input);
+      const organization = await this.organizations.create(body);
       response.location(`/organizations/${organization.slug}`);
       return organization;
     } catch (error) {
@@ -55,35 +57,21 @@ export class OrganizationsController {
     }
   }
 
+    /** Changes the fields the body names; 200 with the organization as it is now. */
   /** Changes the fields the body names; 200 with the organization as it is now. */
   @Patch(':slug')
   async update(
     @Param('slug') slug: string,
-    @Body() body: unknown,
+    @Body({ schema: updateOrganizationBody }) body: UpdateOrganizationBody,
   ): Promise<Organization> {
-    const { name } = readUpdateBody(body);
     try {
-      return await this.organizations.rename(slug, name);
+      return await this.organizations.rename(slug, body.name);
     } catch (error) {
       throw toHttpException(error);
     }
   }
 }
 
-// The controller checks only that the body has the right shape: the fields a
-// use case needs, of the right types. Whether their values are allowed is a
-// rule, and rules are the service's job. Lesson 9 replaces these functions
-// with validated DTOs.
-function readCreateBody(body: unknown): CreateOrganizationInput {
-  const { name, slug } = readObject(body);
-  if (typeof name !== 'string') {
-    throw new BadRequestException('name must be a string');
-  }
-  if (slug !== undefined && typeof slug !== 'string') {
-    throw new BadRequestException('slug must be a string');
-  }
-  return { name, slug };
-}
 
 // A PATCH body holds only the fields to change. The name is the only one a
 // client may change today, so a PATCH without it has nothing to do.

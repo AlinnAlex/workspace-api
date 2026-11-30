@@ -105,6 +105,38 @@ describe('organizations', () => {
     it('answers 400 when the name is not a string', async () => {
       await create({ name: 42, slug: uniqueSlug() }).expect(400);
     });
+
+    // Lesson 9: a form shows every problem at once, so the answer names them all.
+    it('names every field that has the wrong type, not only the first', async () => {
+      const res = await create({ name: 42, slug: 7 }).expect(400);
+
+      expect(res.body).toMatchObject({
+        message: [
+          expect.stringMatching(/^name: /),
+          expect.stringMatching(/^slug: /),
+        ],
+      });
+    });
+
+    it('answers 400 when the body is not a JSON object', async () => {
+      await create(['Acme Corp']).expect(400);
+    });
+
+    it('answers 400 when there is no body', async () => {
+      await request(app.getHttpServer()).post('/organizations').expect(400);
+    });
+
+    it('never takes the plan from the client (SPEC section 5)', async () => {
+      const slug = uniqueSlug();
+
+      const res = await create({
+        name: 'Acme Corp',
+        slug,
+        plan: 'enterprise',
+      }).expect(201);
+
+      expect(res.body).toMatchObject({ plan: 'free' });
+    });
   });
 
   describe('GET /organizations/:slug', () => {
@@ -167,6 +199,26 @@ describe('organizations', () => {
       await create({ name: 'Acme Corp', slug }).expect(201);
 
       await update(slug, {}).expect(400);
+    });
+
+    it('answers 400 when the name is not a string', async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'Acme Corp', slug }).expect(201);
+
+      const res = await update(slug, { name: 42 }).expect(400);
+
+      expect(res.body).toMatchObject({
+        message: [expect.stringMatching(/^name: /)],
+      });
+    });
+
+    it('never changes the slug (SPEC section 5)', async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'Acme Corp', slug }).expect(201);
+
+      await update(slug, { name: 'Acme Inc', slug: uniqueSlug() }).expect(200);
+
+      await get(`/organizations/${slug}`).expect(200);
     });
 
     it('never changes the plan (SPEC section 5)', async () => {
