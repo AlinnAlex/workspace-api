@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Organization, Plan } from './organization.js';
+import { Organization, PLANS } from './organization.js';
 
 // What each request body must look like before the controller hands it to the
 // service. The global pipe (app.module.ts) checks a body against its schema,
@@ -22,23 +22,23 @@ export const updateOrganizationBody = z.object({
 export type UpdateOrganizationBody = z.infer<typeof updateOrganizationBody>;
 export type CreateOrganizationBody = z.infer<typeof createOrganizationBody>;
 
-// What a client gets back. Like a request body, a response has a shape of its
-// own, written for the client: it is not the organization the code works with
-// (organization.ts), and not the table's row.
-//
-// It lists the fields a client may see, and nothing else: the internal ones
-// (the database id, the operator's note) aren't here, and a field added to the
-// table or to Organization stays out until someone adds it here on purpose.
-
-/** An organization as the API shows it, in JSON. */
-export interface OrganizationResponse {
-  slug: string;
-  name: string;
-  plan: Plan;
-  /** When it was created, as an ISO 8601 timestamp in UTC. */
-  createdAt: string;
-}
-
+/**
+ * An organization as the API shows it, in JSON. A schema rather than an
+ * interface, because an interface is erased when the code is compiled: the
+ * OpenAPI document is generated from what still exists while the app runs.
+ */
+export const organizationResponse = z
+  .object({
+    slug: z.string(),
+    name: z.string(),
+    plan: z.enum(PLANS),
+    createdAt: z.string().meta({
+      format: 'date-time',
+      description: 'When it was created, as an ISO 8601 timestamp in UTC.',
+    }),
+  })
+  .meta({ id: 'Organization' });
+export type OrganizationResponse = z.infer<typeof organizationResponse>;
 /**
  * Builds the response field by field. An object literal, not a spread:
  * `{ ...organization }` would copy every field the object has, including the

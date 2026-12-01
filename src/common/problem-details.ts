@@ -1,31 +1,50 @@
 import { BadRequestException } from "@nestjs/common";
+import z from "zod";
+
+/** One wrong value in the request. */
+export const fieldError = z
+  .object({
+    pointer: z.string().meta({
+      description: 'Where the value is in the body, as a JSON Pointer.',
+      example: '#/name',
+    }),
+    detail: z.string(),
+  })
+  .meta({ id: 'FieldError' });
+export type FieldError = z.infer<typeof fieldError>;
 
 /**
  * The body of every error response: Problem Details (RFC 9457), sent as
  * `application/problem+json`. `type`, `title`, `status` and `detail` are the
  * RFC's members; `errors` and `requestId` are this API's own (SPEC section 13).
+ * A schema, like a response's, so the OpenAPI document can describe it.
  */
-export interface ProblemDetails {
-  /** What kind of problem. "about:blank": the status code says it all. */
-  type: string;
-  /** The status code's standard phrase, such as "Not Found". */
-  title: string;
-  /** The same number as the response's status code. */
-  status: number;
-  /** What went wrong this time, written for the client's developer. */
-  detail?: string;
-  /** Each value in the request that is wrong, and where it is. */
-  errors?: FieldError[];
-  /** The ID of this request in the logs (lesson 6), to quote in a bug report. */
-  requestId?: string;
-}
-
-/** One wrong value in the request. */
-export interface FieldError {
-  /** Where the value is in the body, as a JSON Pointer: "#/name". */
-  pointer: string;
-  detail: string;
-}
+export const problemDetails = z
+  .object({
+    type: z.string().meta({
+      description:
+        'What kind of problem. "about:blank": the status code says it all.',
+    }),
+    title: z.string().meta({
+      description: 'The status code\'s standard phrase, such as "Not Found".',
+    }),
+    status: z.int().min(100).max(599).meta({
+      description: "The same number as the response's status code.",
+    }),
+    detail: z.string().optional().meta({
+      description:
+        "What went wrong this time, written for the client's developer.",
+    }),
+    errors: z.array(fieldError).optional().meta({
+      description: 'Each value in the request that is wrong, and where it is.',
+    }),
+    requestId: z.string().optional().meta({
+      description:
+        'The ID of this request in the logs, to quote in a bug report.',
+    }),
+  })
+  .meta({ id: 'ProblemDetails' });
+export type ProblemDetails = z.infer<typeof problemDetails>;
 
 /**
  * One problem a schema found: a message, and the path to the value. Zod's

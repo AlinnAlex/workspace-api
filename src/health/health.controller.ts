@@ -1,7 +1,11 @@
 import { Controller, Get, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { HealthService, type HealthReport } from './health.service.js';
+import { ApiExcludeController } from '@nestjs/swagger';
 
+// Not in the OpenAPI document: it's for monitors, not for the API's clients,
+// and SPEC section 3 is its contract.
+@ApiExcludeController()
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthService) {}

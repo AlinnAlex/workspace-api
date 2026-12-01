@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import {
   createOrganizationBody,
+  organizationResponse,
   toOrganizationResponse,
   updateOrganizationBody,
   type CreateOrganizationBody,
@@ -9,6 +10,8 @@ import {
   type UpdateOrganizationBody,
 } from './organizations.dto.js';
 import { OrganizationsService } from './organizations.service.js';
+import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import { ApiProblemResponse } from '../common/api-problem-response.js';
 
 /**
  * The HTTP way into the organizations use cases. It turns a request into a
@@ -27,10 +30,25 @@ import { OrganizationsService } from './organizations.service.js';
  */
 @Controller('organizations')
 export class OrganizationsController {
-  constructor(private readonly organizations: OrganizationsService) {}
+  constructor(private readonly organizations: OrganizationsService) { }
 
   /** 201 with the new organization, and its URL in `Location`. */
   @Post()
+  @ApiCreatedResponse({
+    description: 'The new organization.',
+    standardSchema: organizationResponse,
+    headers: {
+      Location: {
+        description: 'The URL of the new organization.',
+        schema: { type: 'string', example: '/organizations/acme' },
+      },
+    },
+  })
+  @ApiProblemResponse(
+    400,
+    'A value in the body is missing, of the wrong type, or breaks a rule.',
+  )
+  @ApiProblemResponse(409, 'The slug is taken.')
   async create(
     @Body({ schema: createOrganizationBody }) body: CreateOrganizationBody,
     // passthrough: Nest still sends what the method returns. Without it,
@@ -42,6 +60,15 @@ export class OrganizationsController {
     return toOrganizationResponse(organization);
   }
 
+  @ApiOkResponse({
+    description: 'The organization.',
+    standardSchema: organizationResponse,
+  })
+  @ApiProblemResponse(
+    400,
+    'A value in the body is missing, of the wrong type, or breaks a rule.',
+  )
+  @ApiProblemResponse(404, 'No organization has this slug.')
   @Get(':slug')
   async findOne(@Param('slug') slug: string): Promise<OrganizationResponse> {
     const organization = await this.organizations.findBySlug(slug);
@@ -49,6 +76,10 @@ export class OrganizationsController {
   }
 
   /** Changes the fields the body names; 200 with the organization as it is now. */
+  @ApiOkResponse({
+    description: 'The organization as it is now.',
+    standardSchema: organizationResponse,
+  })
   @Patch(':slug')
   async update(
     @Param('slug') slug: string,

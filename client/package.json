@@ -1,0 +1,22 @@
+{
+  "name": "workspace-client",
+  "private": true,
+  "type": "module",
+  "description": "A stand-in for the web client: a few calls to the Workspace API, typed from its OpenAPI document.",
+  "scripts": {
+    "types": "openapi-typescript ../openapi.json --output src/api.d.ts",
+    "check": "npm run types && tsc",
+    "show": "node src/show-organization.ts"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "openapi-typescript": "7.13.0",
+    "typescript": "~5.9.3"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}
