@@ -1,8 +1,10 @@
 /**
  * An organization as the rest of the app sees it. It's declared here rather
  * than imported from the generated Prisma client, so code above the repository
- * doesn't depend on Prisma. Prisma's rows have the same shape, so the
- * repository can return them as they are.
+ * doesn't depend on Prisma. The repository returns Prisma's rows as they
+ * are, which works because they have these fields. A row can have more (every
+ * field of the Prisma model), so this is the least an organization holds,
+ * not the most. What a client sees is decided in organizations.dto.ts.
  */
 export interface Organization {
   id: string;
@@ -10,6 +12,8 @@ export interface Organization {
   slug: string;
   plan: Plan;
   createdAt: Date;
+  /** The operator's private note (`org:note`), or null. Never shown to customers. */
+  operatorNote: string | null;
 }
 
 export const PLANS = ['free', 'team', 'enterprise'] as const;

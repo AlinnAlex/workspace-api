@@ -31,6 +31,7 @@ model Organization {
   slug      String   @unique
   plan      Plan     @default(free)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  operatorNote String? @map("operator_note")
 
   @@map("organizations")
 }

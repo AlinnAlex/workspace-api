@@ -78,6 +78,33 @@ describe('operator command line', () => {
     expect(err[0]).toMatch(/unknown plan "gold"/);
   });
 
+  it("keeps the operator's note and shows it", async () => {
+    const slug = await newOrganization();
+
+    const code = await runCommand(
+      app,
+      ['org:note', slug, '  Offered 40% off until March.  '],
+      output,
+    );
+
+    expect(code).toBe(0);
+    expect(out).toEqual([
+      `${slug}: Acme Corp, plan free\nnote: Offered 40% off until March.`,
+    ]);
+    await runCommand(app, ['org:show', slug], output);
+    expect(out[1]).toBe(out[0]);
+  });
+
+  it('removes the note when the text is empty', async () => {
+    const slug = await newOrganization();
+    await runCommand(app, ['org:note', slug, 'Churn risk.'], output);
+
+    const code = await runCommand(app, ['org:note', slug, ''], output);
+
+    expect(code).toBe(0);
+    expect(out[1]).toBe(`${slug}: Acme Corp, plan free`);
+  });
+
   it('prints the usage for a command it does not know', async () => {
     const code = await runCommand(app, ['org:delete', 'acme'], output);
 

@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
+import { OrganizationsService } from '../src/organizations/organizations.service.js';
 
 // What these tests check is what a client sees: status codes, headers and
 // bodies. They say nothing about how the code is arranged (lesson 7), only
@@ -225,6 +226,64 @@ describe('organizations', () => {
 
       const after = await get(`/organizations/${slug}`).expect(200);
       expect(after.body).toMatchObject({ plan: 'free' });
+    });
+  });
+
+  // Lesson 12: a response shows the fields the API chose to publish, and no
+  // other. These look at the whole body, not at a few fields of it, because
+  // the bug they guard against is a field nobody asked for.
+  describe('what a client sees (SPEC section 5)', () => {
+    const PUBLIC_FIELDS = ['createdAt', 'name', 'plan', 'slug'];
+
+    function fieldsOf(body: object): string[] {
+      return Object.keys(body).sort();
+    }
+
+    it('POST answers with the public fields and nothing else', async () => {
+      const res = await create({ name: 'Acme Corp', slug: uniqueSlug() });
+
+      expect(fieldsOf(res.body)).toEqual(PUBLIC_FIELDS);
+    });
+
+    it('GET answers with the public fields and nothing else', async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'Acme Corp', slug }).expect(201);
+
+      const res = await get(`/organizations/${slug}`).expect(200);
+
+      expect(fieldsOf(res.body)).toEqual(PUBLIC_FIELDS);
+    });
+
+    it('PATCH answers with the public fields and nothing else', async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'Acme Corp', slug }).expect(201);
+
+      const res = await update(slug, { name: 'Acme Inc' }).expect(200);
+
+      expect(fieldsOf(res.body)).toEqual(PUBLIC_FIELDS);
+    });
+
+    it("never shows the operator's note", async () => {
+      const slug = uniqueSlug();
+      await create({ name: 'Acme Corp', slug }).expect(201);
+      const note = `churn risk ${randomUUID()}`;
+      await app.get(OrganizationsService).setOperatorNote(slug, note);
+
+      const read = await get(`/organizations/${slug}`).expect(200);
+      const renamed = await update(slug, { name: 'Acme Inc' }).expect(200);
+
+      expect(JSON.stringify(read.body)).not.toContain(note);
+      expect(JSON.stringify(renamed.body)).not.toContain(note);
+    });
+
+    it('sends the creation time as an ISO 8601 timestamp in UTC', async () => {
+      const res = await create({ name: 'Acme Corp', slug: uniqueSlug() });
+
+      expect(res.body).toMatchObject({
+        createdAt: expect.stringMatching(
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+        ),
+      });
     });
   });
 });

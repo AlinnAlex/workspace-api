@@ -17,6 +17,7 @@ const USAGE = [
   'Usage:',
   '  npm run cli -- org:show <slug>',
   `  npm run cli -- org:set-plan <slug> <${PLANS.join('|')}>`,
+  '  npm run cli -- org:note <slug> "<text>"   (empty text removes the note)'
 ].join('\n');
 
 /**
@@ -49,6 +50,11 @@ export async function runCommand(
       output.out(describe(await organizations.setPlan(slug, plan)));
       return 0;
     }
+    if (command === 'org:note' && rest.length === 2) {
+      const [slug = '', note = ''] = rest;
+      output.out(describe(await organizations.setOperatorNote(slug, note)));
+      return 0;
+    }
     output.err(USAGE);
     return 2;
   } catch (error) {
@@ -62,6 +68,11 @@ export async function runCommand(
   }
 }
 
+// The operator's view of an organization: everything the operator needs,
+// the note included.
 function describe(organization: Organization): string {
-  return `${organization.slug}: ${organization.name}, plan ${organization.plan}`;
+  const summary = `${organization.slug}: ${organization.name}, plan ${organization.plan}`;
+  return organization.operatorNote === null
+    ? summary
+    : `${summary}\nnote: ${organization.operatorNote}`;
 }

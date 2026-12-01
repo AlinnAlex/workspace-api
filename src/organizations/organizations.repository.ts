@@ -13,6 +13,7 @@ export interface NewOrganization {
 export interface OrganizationChanges {
   name?: string;
   plan?: Plan;
+  operatorNote?: string | null;
 }
 
 /**

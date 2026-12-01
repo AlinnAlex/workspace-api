@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InvalidInputError, NotFoundError } from '../common/errors.js';
 import type { Organization, Plan } from './organization.js';
-import { OrganizationChanges, OrganizationsRepository } from './organizations.repository.js';
+import { OrganizationsRepository } from './organizations.repository.js';
 import { checkSlug, deriveSlug } from './slug.js';
 
 export interface CreateOrganizationInput {
@@ -57,22 +57,22 @@ export class OrganizationsService {
     return organization;
   }
 
-  /** Changes the fields in `changes`. Throws NotFoundError if no organization has this slug. */
-  async update(
-    slug: string,
-    changes: OrganizationChanges,
-  ): Promise<Organization> {
-    const data =
-      changes.name === undefined
-        ? changes
-        : { ...changes, name: checkName(changes.name) };
-    const organization = await this.repository.update(slug, data);
+    /**
+   * Replaces the operator's note on the organization. An empty note (only
+   * spaces, or nothing) removes it.
+   *
+   * Throws NotFoundError if no organization has this slug.
+   */
+  async setOperatorNote(slug: string, note: string): Promise<Organization> {
+    const trimmed = note.trim();
+    const organization = await this.repository.update(slug, {
+      operatorNote: trimmed === '' ? null : trimmed,
+    });
     if (organization === null) {
       throw notFound(slug);
     }
     return organization;
   }
-
 
   /** Throws NotFoundError if no organization has this slug. */
   async setPlan(slug: string, plan: Plan): Promise<Organization> {
