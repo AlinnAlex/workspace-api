@@ -53,7 +53,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     }
     if (exception instanceof InvalidInputError) {
       const errors = exception.field
-        ? [{ pointer: toPointer([exception.field]), detail: exception.message }]
+        ? [{ 
+          pointer: toPointer([exception.field]), 
+          code: exception.code,
+          detail: exception.message
+        }]
         : undefined;
       return problem(400, exception.message, errors);
     }

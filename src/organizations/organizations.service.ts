@@ -87,12 +87,12 @@ export class OrganizationsService {
 /** The name rule, the same for a new organization and a renamed one. */
 function checkName(name: string): string {
   const trimmed = name.trim();
-  if (trimmed.length < 1 || trimmed.length > MAX_NAME_LENGTH) {
-    throw new InvalidInputError(
-      `name must be 1 to ${MAX_NAME_LENGTH} characters`,
-      'name',
-    );
-
+  const message = `name must be 1 to ${MAX_NAME_LENGTH} characters`;
+  if (trimmed.length === 0) {
+    throw new InvalidInputError(message, 'name', 'blank');
+  }
+  if (trimmed.length > MAX_NAME_LENGTH) {
+    throw new InvalidInputError(message, 'name', 'too_long');
   }
   return trimmed;
 }

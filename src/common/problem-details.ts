@@ -1,5 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import z from "zod";
+import { INVALID_INPUT_CODES, InvalidInputCode } from "./errors.js";
 
 /** One wrong value in the request. */
 export const fieldError = z
@@ -7,6 +8,11 @@ export const fieldError = z
     pointer: z.string().meta({
       description: 'Where the value is in the body, as a JSON Pointer.',
       example: '#/name',
+    }),
+    code: z.string().meta({
+      description:
+        "Why the value is wrong, for the client to show its own message. More codes may be added: show `detail` for one you don't know.",
+      'x-extensible-enum': INVALID_INPUT_CODES,
     }),
     detail: z.string(),
   })
@@ -52,6 +58,8 @@ export type ProblemDetails = z.infer<typeof problemDetails>;
  */
 export interface SchemaIssue {
   readonly message: string;
+  /** Zod's reason, such as "invalid_type". Standard Schema doesn't require one. */
+  readonly code?: unknown;
   readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }>;
 }
 
@@ -72,7 +80,8 @@ export class RequestValidationException extends BadRequestException {
           typeof segment === 'object' ? segment.key : segment,
         ),
       ),
-      detail: issue.message,
+      code: toCode(issue),
+      detail: issue.message
     }));
   }
 }
@@ -88,5 +97,15 @@ export function toPointer(path: readonly PropertyKey[]): string {
     encodeURIComponent(String(key).replaceAll('~', '~0').replaceAll('/', '~1')),
   );
   return ['#', ...segments].join('/');
+}
+
+/**
+ * The API's code for a schema's issue. The codes are this API's own: Zod's
+ * can change when Zod does, and a client would see the change. Request
+ * schemas check only types, so "invalid_type" is the one they give; anything
+ * else is "invalid".
+ */
+function toCode(issue: SchemaIssue): InvalidInputCode {
+  return issue.code === 'invalid_type' ? 'invalid_type' : 'invalid';
 }
 

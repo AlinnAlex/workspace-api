@@ -23,9 +23,15 @@ describe('logUnhandledErrors', () => {
       .spyOn(Logger.prototype, 'fatal')
       .mockImplementation(() => undefined);
     logUnhandledErrors();
+    const added = process
+      .listeners('uncaughtExceptionMonitor')
+      .filter((listener) => !monitorsBefore.includes(listener));
+    expect(added).toHaveLength(1);
 
+    // Call the listener as Node would. (process.emit isn't typed for this
+    // event, so calling it here fails `npm run typecheck`.)
     const error = new Error('mail provider refused the message');
-    process.emit('uncaughtExceptionMonitor', error, 'unhandledRejection');
+    added[0]?.(error, 'unhandledRejection');
 
     expect(fatal).toHaveBeenCalledWith(
       expect.any(String),

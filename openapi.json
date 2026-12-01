@@ -96,16 +96,6 @@
               }
             }
           },
-          "400": {
-            "description": "A value in the body is missing, of the wrong type, or breaks a rule.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "404": {
             "description": "No organization has this slug.",
             "content": {
@@ -161,6 +151,26 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "A value in the body is missing, of the wrong type, or breaks a rule.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No organization has this slug.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -172,7 +182,7 @@
   "info": {
     "title": "Workspace API",
     "description": "Organizations, members and tasks of a team workspace.",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "contact": {}
   },
   "tags": [],
@@ -190,7 +200,8 @@
           },
           "plan": {
             "type": "string",
-            "enum": [
+            "description": "The organization's plan. More plans may be added: show one you don't know by its name.",
+            "x-extensible-enum": [
               "free",
               "team",
               "enterprise"
@@ -207,8 +218,7 @@
           "name",
           "plan",
           "createdAt"
-        ],
-        "additionalProperties": false
+        ]
       },
       "ProblemDetails": {
         "type": "object",
@@ -247,8 +257,7 @@
           "type",
           "title",
           "status"
-        ],
-        "additionalProperties": false
+        ]
       },
       "FieldError": {
         "type": "object",
@@ -258,15 +267,27 @@
             "description": "Where the value is in the body, as a JSON Pointer.",
             "example": "#/name"
           },
+          "code": {
+            "type": "string",
+            "description": "Why the value is wrong, for the client to show its own message. More codes may be added: show `detail` for one you don't know.",
+            "x-extensible-enum": [
+              "invalid_type",
+              "blank",
+              "too_long",
+              "invalid_format",
+              "reserved",
+              "invalid"
+            ]
+          },
           "detail": {
             "type": "string"
           }
         },
         "required": [
           "pointer",
+          "code",
           "detail"
-        ],
-        "additionalProperties": false
+        ]
       }
     }
   }

@@ -20,5 +20,7 @@
     "strictPropertyInitialization": false,
     "noUncheckedIndexedAccess": true,
     "types": ["vitest/globals", "node"]
-  }
+  },
+  // client/ is its own package with its own tsconfig (npm run check there).
+  "exclude": ["node_modules", "dist", "client"]
 }

@@ -1,4 +1,4 @@
-import { asError } from './errors.js';
+import { asError, InvalidInputError } from './errors.js';
 
 describe('asError', () => {
   it('returns an Error as it is', () => {
@@ -24,5 +24,25 @@ describe('asError', () => {
 
   it("doesn't keep a BigInt, which JSON can't write", () => {
     expect(asError(10n).cause).toBeUndefined();
+  });
+});
+
+describe('InvalidInputError', () => {
+  it('carries the input it is about and why, as a code', () => {
+    const error = new InvalidInputError(
+      'slug "admin" is reserved',
+      'slug',
+      'reserved',
+    );
+
+    expect(error).toMatchObject({
+      message: 'slug "admin" is reserved',
+      field: 'slug',
+      code: 'reserved',
+    });
+  });
+
+  it('is "invalid" when the thrower names no reason', () => {
+    expect(new InvalidInputError('not allowed').code).toBe('invalid');
   });
 });

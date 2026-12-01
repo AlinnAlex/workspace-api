@@ -144,6 +144,9 @@ describe('error responses', () => {
     });
   });
 
+  // Each field error says where the value is (`pointer`), why it's wrong in a
+  // word a program can compare (`code`, lesson 14), and the same in a
+  // sentence for the client's developer (`detail`). SPEC section 13.
   describe('field errors a form can show next to its inputs', () => {
     it('points at every field of the body that has the wrong type', async () => {
       app = await boot();
@@ -154,8 +157,21 @@ describe('error responses', () => {
         .expect(400);
 
       expect(res.body.errors).toEqual([
-        { pointer: '#/name', detail: expect.any(String) },
-        { pointer: '#/slug', detail: expect.any(String) },
+        { pointer: '#/name', code: 'invalid_type', detail: expect.any(String) },
+        { pointer: '#/slug', code: 'invalid_type', detail: expect.any(String) },
+      ]);
+    });
+
+    it('says a missing field has the wrong type', async () => {
+      app = await boot();
+
+      const res = await request(server())
+        .post('/organizations')
+        .send({})
+        .expect(400);
+
+      expect(res.body.errors).toEqual([
+        { pointer: '#/name', code: 'invalid_type', detail: expect.any(String) },
       ]);
     });
 
@@ -168,7 +184,7 @@ describe('error responses', () => {
         .expect(400);
 
       expect(res.body.errors).toEqual([
-        { pointer: '#', detail: expect.any(String) },
+        { pointer: '#', code: 'invalid_type', detail: expect.any(String) },
       ]);
     });
 
@@ -181,11 +197,49 @@ describe('error responses', () => {
         .expect(400);
 
       expect(res.body.errors).toEqual([
-        { pointer: '#/name', detail: 'name must be 1 to 100 characters' },
+        {
+          pointer: '#/name',
+          code: 'blank',
+          detail: 'name must be 1 to 100 characters',
+        },
       ]);
     });
 
-    it('points at the slug when the slug breaks a rule', async () => {
+    it('says when the name is too long', async () => {
+      app = await boot();
+
+      const res = await request(server())
+        .post('/organizations')
+        .send({ name: 'x'.repeat(101), slug: uniqueSlug() })
+        .expect(400);
+
+      expect(res.body.errors).toEqual([
+        {
+          pointer: '#/name',
+          code: 'too_long',
+          detail: 'name must be 1 to 100 characters',
+        },
+      ]);
+    });
+
+    it('says when the slug has the wrong format', async () => {
+      app = await boot();
+
+      const res = await request(server())
+        .post('/organizations')
+        .send({ name: 'Acme', slug: 'Acme Corp' })
+        .expect(400);
+
+      expect(res.body.errors).toEqual([
+        {
+          pointer: '#/slug',
+          code: 'invalid_format',
+          detail: expect.any(String),
+        },
+      ]);
+    });
+
+    it('points at the slug when the slug is reserved', async () => {
       app = await boot();
 
       const res = await request(server())
@@ -194,7 +248,33 @@ describe('error responses', () => {
         .expect(400);
 
       expect(res.body.errors).toEqual([
-        { pointer: '#/slug', detail: 'slug "admin" is reserved' },
+        {
+          pointer: '#/slug',
+          code: 'reserved',
+          detail: 'slug "admin" is reserved',
+        },
+      ]);
+    });
+
+    it('answers a rename the same way', async () => {
+      app = await boot();
+      const slug = uniqueSlug();
+      await request(server())
+        .post('/organizations')
+        .send({ name: 'Acme', slug })
+        .expect(201);
+
+      const res = await request(server())
+        .patch(`/organizations/${slug}`)
+        .send({ name: '' })
+        .expect(400);
+
+      expect(res.body.errors).toEqual([
+        {
+          pointer: '#/name',
+          code: 'blank',
+          detail: 'name must be 1 to 100 characters',
+        },
       ]);
     });
   });

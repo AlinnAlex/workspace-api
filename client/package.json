@@ -6,7 +6,8 @@
   "scripts": {
     "types": "openapi-typescript ../openapi.json --output src/api.d.ts",
     "check": "npm run types && tsc",
-    "show": "node src/show-organization.ts"
+    "show": "node src/show-organization.ts",
+    "rename": "node src/rename-organization.ts"
   },
   "dependencies": {
     "openapi-fetch": "0.17.0"

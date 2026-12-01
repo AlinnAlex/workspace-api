@@ -22,15 +22,32 @@ export class NotFoundError extends DomainError {}
 /** The action clashes with what already exists, such as a taken slug. */
 export class ConflictError extends DomainError {}
 
+/**
+ * Why a value is wrong, as a word a program can compare: a client shows its
+ * own message for each one. Part of the API's contract (SPEC section 13): a
+ * code can be added, never renamed or removed.
+ */
+export const INVALID_INPUT_CODES = [
+  'invalid_type',
+  'blank',
+  'too_long',
+  'invalid_format',
+  'reserved',
+  'invalid',
+] as const;
+export type InvalidInputCode = (typeof INVALID_INPUT_CODES)[number];
+
 /** A value breaks one of the product's rules, such as a reserved slug. */
 export class InvalidInputError extends DomainError {
   /**
    * `field` names the input the rule is about, the way the use case names it
    * ("name", "slug"), so a client can show the message next to that input.
+   * `code` says which rule it broke.
    */
   constructor(
     message: string,
     readonly field?: string,
+    readonly code: InvalidInputCode = 'invalid',
   ) {
     super(message);
   }

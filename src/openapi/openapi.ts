@@ -1,8 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import {
-  DocumentBuilder,
-  SwaggerModule,
-  type OpenAPIObject,
+    DocumentBuilder,
+    SwaggerModule,
+    type OpenAPIObject,
 } from '@nestjs/swagger';
 import { problemDetailsSchemas } from '../common/api-problem-response.js';
 
@@ -17,18 +17,39 @@ export const OPENAPI_FILE = 'openapi.json';
  * listening port.
  */
 export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
-  const config = new DocumentBuilder()
-    .setTitle('Workspace API')
-    .setDescription('Organizations, members and tasks of a team workspace.')
-    // The version of this description. Lesson 14 decides what changes it.
-    .setVersion('0.1.0')
-    .build();
-      const document = SwaggerModule.createDocument(app, config);
-  document.components = {
-    ...document.components,
-    schemas: { ...document.components?.schemas, ...problemDetailsSchemas() },
-  };
-  return document;
+    const config = new DocumentBuilder()
+        .setTitle('Workspace API')
+        .setDescription('Organizations, members and tasks of a team workspace.')
+        .setVersion('1.0.0')
+        .build();
+    const document = SwaggerModule.createDocument(app, config);
+    const schemas = {
+        ...document.components?.schemas,
+        ...problemDetailsSchemas(),
+    };
+    leaveObjectsOpen(schemas);
+    document.components = { ...document.components, schemas };
+    return document;
+}
+
+/**
+ * Zod writes `"additionalProperties": false` on every object it describes:
+ * "this object never has any other field". This API adds fields to its
+ * responses (SPEC section 11), so its named schemas, which describe what it
+ * answers, don't make that promise. Request bodies are described inline, not
+ * here, and keep what their schemas say.
+ */
+function leaveObjectsOpen(value: unknown): void {
+  if (typeof value !== 'object' || value === null) {
+    return;
+  }
+  const node = value as Record<string, unknown>;
+  if (node.additionalProperties === false) {
+    delete node.additionalProperties;
+  }
+  for (const child of Object.values(node)) {
+    leaveObjectsOpen(child);
+  }
 }
 
 /**
@@ -36,5 +57,5 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
  * newline, so a change to the API is a readable diff of a few lines.
  */
 export function formatOpenApiDocument(document: OpenAPIObject): string {
-  return `${JSON.stringify(document, null, 2)}\n`;
+    return `${JSON.stringify(document, null, 2)}\n`;
 }

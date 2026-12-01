@@ -64,10 +64,6 @@ export class OrganizationsController {
     description: 'The organization.',
     standardSchema: organizationResponse,
   })
-  @ApiProblemResponse(
-    400,
-    'A value in the body is missing, of the wrong type, or breaks a rule.',
-  )
   @ApiProblemResponse(404, 'No organization has this slug.')
   @Get(':slug')
   async findOne(@Param('slug') slug: string): Promise<OrganizationResponse> {
@@ -80,6 +76,11 @@ export class OrganizationsController {
     description: 'The organization as it is now.',
     standardSchema: organizationResponse,
   })
+  @ApiProblemResponse(
+    400,
+    'A value in the body is missing, of the wrong type, or breaks a rule.',
+  )
+  @ApiProblemResponse(404, 'No organization has this slug.')
   @Patch(':slug')
   async update(
     @Param('slug') slug: string,

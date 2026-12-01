@@ -31,7 +31,11 @@ export const organizationResponse = z
   .object({
     slug: z.string(),
     name: z.string(),
-    plan: z.enum(PLANS),
+    plan: z.string().meta({
+      description:
+        "The organization's plan. More plans may be added: show one you don't know by its name.",
+      'x-extensible-enum': PLANS,
+    }),
     createdAt: z.string().meta({
       format: 'date-time',
       description: 'When it was created, as an ISO 8601 timestamp in UTC.',

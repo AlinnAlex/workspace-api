@@ -25,15 +25,32 @@ describe('toPointer', () => {
 describe('RequestValidationException', () => {
   it('keeps every issue with the pointer to its value', () => {
     const exception = new RequestValidationException([
-      { message: 'expected string', path: ['name'] },
-      { message: 'expected string', path: [{ key: 'slug' }] },
-      { message: 'expected object' },
+      { message: 'expected string', path: ['name'], code: 'invalid_type' },
+      {
+        message: 'expected string',
+        path: [{ key: 'slug' }],
+        code: 'invalid_type',
+      },
+      { message: 'expected object', code: 'invalid_type' },
     ]);
 
     expect(exception.errors).toEqual([
-      { pointer: '#/name', detail: 'expected string' },
-      { pointer: '#/slug', detail: 'expected string' },
-      { pointer: '#', detail: 'expected object' },
+      { pointer: '#/name', code: 'invalid_type', detail: 'expected string' },
+      { pointer: '#/slug', code: 'invalid_type', detail: 'expected string' },
+      { pointer: '#', code: 'invalid_type', detail: 'expected object' },
+    ]);
+  });
+
+  it("answers with the API's own codes, not the schema library's", () => {
+    // Zod's codes can change with Zod; this API's codes can't (SPEC section 13).
+    const exception = new RequestValidationException([
+      { message: 'too small', path: ['name'], code: 'too_small' },
+      { message: 'no code at all', path: ['slug'] },
+    ]);
+
+    expect(exception.errors).toEqual([
+      { pointer: '#/name', code: 'invalid', detail: 'too small' },
+      { pointer: '#/slug', code: 'invalid', detail: 'no code at all' },
     ]);
   });
 

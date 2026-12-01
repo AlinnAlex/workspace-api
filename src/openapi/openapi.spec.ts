@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { SchemaObject } from '@nestjs/swagger';
 import { readFile } from 'node:fs/promises';
 import { AppModule } from '../app.module.js';
 import {
@@ -70,5 +71,61 @@ describe('the OpenAPI document', () => {
       'Organization',
       'ProblemDetails',
     ]);
+  });
+
+  // Every answer a route can give, and no other: the table of error answers
+  // in lesson 13. A 400 documented on the GET, or a PATCH without its 404,
+  // fails here, though the drift test above would still pass.
+  it('documents exactly the answers each route can give', () => {
+    const { paths } = buildOpenApiDocument(app);
+    const answers = (operation?: { responses: object }) =>
+      Object.keys(operation?.responses ?? {}).sort();
+
+    expect(answers(paths['/organizations']?.post)).toEqual([
+      '201',
+      '400',
+      '409',
+    ]);
+    expect(answers(paths['/organizations/{slug}']?.get)).toEqual([
+      '200',
+      '404',
+    ]);
+    expect(answers(paths['/organizations/{slug}']?.patch)).toEqual([
+      '200',
+      '400',
+      '404',
+    ]);
+  });
+
+  // Lesson 14: what the document promises is what clients may rely on, so it
+  // promises only what the API will keep.
+  describe('promises only what the API will keep', () => {
+    it('keeps pointer and detail in every field error, next to the code', () => {
+      const { components } = buildOpenApiDocument(app);
+
+      expect(components?.schemas?.FieldError).toMatchObject({
+        required: ['pointer', 'code', 'detail'],
+      });
+    });
+
+    it('leaves objects open, so a field can be added later', () => {
+      const { components } = buildOpenApiDocument(app);
+
+      for (const schema of Object.values(components?.schemas ?? {})) {
+        expect(schema).not.toHaveProperty('additionalProperties', false);
+      }
+    });
+
+    it('declares the lists that will grow as open', () => {
+      const { components } = buildOpenApiDocument(app);
+      const schemas = components?.schemas ?? {};
+
+      const plan = (schemas.Organization as SchemaObject).properties?.plan;
+      const code = (schemas.FieldError as SchemaObject).properties?.code;
+      for (const property of [plan, code]) {
+        expect(property).not.toHaveProperty('enum');
+        expect(property).toHaveProperty('x-extensible-enum');
+      }
+    });
   });
 });

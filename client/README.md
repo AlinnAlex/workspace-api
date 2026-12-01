@@ -9,4 +9,5 @@ cd client
 npm ci
 npm run check            # generates src/api.d.ts from ../openapi.json, then type-checks
 npm run show -- acme     # needs the API running (npm run start:dev at the root)
+npm run rename -- acme "Acme Corp"   # the settings form's rename; also needs the API
 ```
