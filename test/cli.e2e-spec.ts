@@ -1,8 +1,8 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { randomUUID } from 'node:crypto';
 import { CliModule } from '../src/cli/cli.module.js';
 import { runCommand, type Output } from '../src/cli/commands.js';
+import { aNewOrganization } from '../src/organizations/organizations.builder.js';
 import { OrganizationsService } from '../src/organizations/organizations.service.js';
 
 // Runs the operator's commands in-process, against the real database, the way
@@ -31,15 +31,18 @@ describe('operator command line', () => {
     err = [];
   });
 
-  // A new organization, made through the same service the HTTP API uses.
-  async function newOrganization(): Promise<string> {
-    const slug = `test-${randomUUID().slice(-12)}`;
-    await app.get(OrganizationsService).create({ name: 'Acme Corp', slug });
-    return slug;
+  // An organization that exists, made through the same service the HTTP API
+  // uses. The tests check printed lines that contain its name, so they state
+  // the name rather than rely on the builder's default.
+  async function givenOrganization(): Promise<string> {
+    const organization = await app
+      .get(OrganizationsService)
+      .create(aNewOrganization({ name: 'Acme Corp' }));
+    return organization.slug;
   }
 
   it('shows an organization', async () => {
-    const slug = await newOrganization();
+    const slug = await givenOrganization();
 
     const code = await runCommand(app, ['org:show', slug], output);
 
@@ -48,7 +51,7 @@ describe('operator command line', () => {
   });
 
   it('changes the plan', async () => {
-    const slug = await newOrganization();
+    const slug = await givenOrganization();
 
     const code = await runCommand(app, ['org:set-plan', slug, 'team'], output);
 
@@ -70,7 +73,7 @@ describe('operator command line', () => {
   });
 
   it('refuses a plan that does not exist, with exit code 2', async () => {
-    const slug = await newOrganization();
+    const slug = await givenOrganization();
 
     const code = await runCommand(app, ['org:set-plan', slug, 'gold'], output);
 
@@ -79,7 +82,7 @@ describe('operator command line', () => {
   });
 
   it("keeps the operator's note and shows it", async () => {
-    const slug = await newOrganization();
+    const slug = await givenOrganization();
 
     const code = await runCommand(
       app,
@@ -96,7 +99,7 @@ describe('operator command line', () => {
   });
 
   it('removes the note when the text is empty', async () => {
-    const slug = await newOrganization();
+    const slug = await givenOrganization();
     await runCommand(app, ['org:note', slug, 'Churn risk.'], output);
 
     const code = await runCommand(app, ['org:note', slug, ''], output);

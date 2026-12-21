@@ -1,7 +1,7 @@
 import { inject } from 'vitest';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrganizationsRepository } from './organizations.repository.js';
-import { organizationsRepositoryContract } from './organizations.repository.contracts.js';
+import { organizationsRepositoryContract } from './organizations.repository.contract.js';
 
 // The real repository, with the real Prisma, against a real Postgres built by
 // the migrations (test/global-setup.ts). It must keep the same promises as

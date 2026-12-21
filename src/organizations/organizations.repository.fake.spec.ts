@@ -1,4 +1,4 @@
-import { organizationsRepositoryContract } from './organizations.repository.contracts.js';
+import { organizationsRepositoryContract } from './organizations.repository.contract.js';
 import { InMemoryOrganizationsRepository } from './organizations.repository.fake.js';
 
 // The fake keeps the same promises as the real repository: the contract runs

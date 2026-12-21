@@ -1,27 +1,29 @@
-import { randomUUID } from 'node:crypto';
 import {
   ConflictError,
   InvalidInputError,
   NotFoundError,
 } from '../common/errors.js';
-import type { Organization } from './organization.js';
-import type {
-  NewOrganization,
-  OrganizationChanges,
-  OrganizationsRepository,
-} from './organizations.repository.js';
+import type { OrganizationsRepository } from './organizations.repository.js';
+import {
+  InMemoryOrganizationsRepository,
+  type OrganizationsRepositoryShape,
+} from './organizations.repository.fake.js';
 import { OrganizationsService } from './organizations.service.js';
-import { InMemoryOrganizationsRepository, OrganizationsRepositoryShape } from './organizations.repository.fake.js';
+import { aNewOrganization } from './organizations.builder.js';
 
 // No Nest and no database: the service gets its repository through the
 // constructor (lesson 2), so the test hands it the fake.
+//
+// Each test states the values it is about. The rest come from
+// aNewOrganization(), valid, so that only the stated value can break a rule.
 describe('OrganizationsService', () => {
   let service: OrganizationsService;
 
   beforeEach(() => {
-    const repository: OrganizationsRepositoryShape = new InMemoryOrganizationsRepository();
+    const repository: OrganizationsRepositoryShape =
+      new InMemoryOrganizationsRepository();
     // The constructor asks for the class, whose private `prisma` field no
-    // fake has. RepositoryShape has checked everything the service can call;
+    // fake has. The type above has checked everything the service can call;
     // this cast only waives that field.
     service = new OrganizationsService(repository as OrganizationsRepository);
   });
@@ -37,8 +39,11 @@ describe('OrganizationsService', () => {
       });
     });
 
+
     it('drops spaces at either end of the name', async () => {
-      const created = await service.create({ name: '  Acme Corp  ' });
+      const created = await service.create(
+        aNewOrganization({ name: '  Acme Corp  ' }),
+      );
 
       expect(created.name).toBe('Acme Corp');
     });
@@ -49,30 +54,59 @@ describe('OrganizationsService', () => {
       expect(created.slug).toBe('scoala-mea');
     });
 
-    it('refuses an empty name, and says why', async () => {
-      const creating = service.create({ name: '   ', slug: 'acme' });
+    it('refuses a reserved slug', async () => {
+      await expect(
+        service.create(aNewOrganization({ slug: 'admin' })),
+      ).rejects.toMatchObject({ field: 'slug', code: 'reserved' });
+    });
+
+    it('refuses a slug that is taken, and keeps the first organization', async () => {
+      const first = await service.create(aNewOrganization());
+
+      await expect(
+        service.create(aNewOrganization({ slug: first.slug })),
+      ).rejects.toThrow(ConflictError);
+      await expect(service.findBySlug(first.slug)).resolves.toEqual(first);
+    });
+
+  });
+
+  // SPEC section 5: a name is 1 to 100 characters, spaces at either end
+  // dropped. Each test changes the name and nothing else.
+  describe('the length of a name', () => {
+    it('accepts a name of 1 character', async () => {
+      const created = await service.create(aNewOrganization({ name: 'X' }));
+
+      expect(created.name).toBe('X');
+    });
+
+    it('accepts a name of 100 characters', async () => {
+      const name = 'x'.repeat(100);
+
+      const created = await service.create(aNewOrganization({ name }));
+
+      expect(created.name).toBe(name);
+    });
+
+    it('refuses a name of 101 characters, and says why', async () => {
+      const creating = service.create(
+        aNewOrganization({ name: 'x'.repeat(101) }),
+      );
+
+      await expect(creating).rejects.toThrow(InvalidInputError);
+      await expect(creating).rejects.toMatchObject({
+        field: 'name',
+        code: 'too_long',
+      });
+    });
+
+    it('refuses a name of only spaces, and says why', async () => {
+      const creating = service.create(aNewOrganization({ name: '   ' }));
 
       await expect(creating).rejects.toThrow(InvalidInputError);
       await expect(creating).rejects.toMatchObject({
         field: 'name',
         code: 'blank',
-      });
-    });
-
-    it('refuses a reserved slug', async () => {
-      await expect(
-        service.create({ name: 'Admin', slug: 'admin' }),
-      ).rejects.toMatchObject({ field: 'slug', code: 'reserved' });
-    });
-
-    it('refuses a slug that is taken, and keeps the first organization', async () => {
-      await service.create({ name: 'Acme Corp', slug: 'acme' });
-
-      await expect(
-        service.create({ name: 'Another Acme', slug: 'acme' }),
-      ).rejects.toThrow(ConflictError);
-      await expect(service.findBySlug('acme')).resolves.toMatchObject({
-        name: 'Acme Corp',
       });
     });
   });
@@ -85,27 +119,26 @@ describe('OrganizationsService', () => {
 
   describe('rename', () => {
     it('renames the organization, dropping spaces at either end', async () => {
-      await service.create({ name: 'Acme Corp', slug: 'acme' });
+      const org = await service.create(aNewOrganization());
 
-      await service.rename('acme', '  Acme Inc  ');
+      await service.rename(org.slug, '  Acme Inc  ');
 
-      await expect(service.findBySlug('acme')).resolves.toMatchObject({
+      await expect(service.findBySlug(org.slug)).resolves.toMatchObject({
         name: 'Acme Inc',
-        slug: 'acme',
+        slug: org.slug,
       });
     });
 
     it('refuses an empty name, and keeps the old one', async () => {
-      await service.create({ name: 'Acme Corp', slug: 'acme' });
+      const org = await service.create(aNewOrganization());
 
-      await expect(service.rename('acme', '   ')).rejects.toMatchObject({
+      await expect(service.rename(org.slug, '   ')).rejects.toMatchObject({
         field: 'name',
         code: 'blank',
       });
-      await expect(service.findBySlug('acme')).resolves.toMatchObject({
-        name: 'Acme Corp',
-      });
+      await expect(service.findBySlug(org.slug)).resolves.toEqual(org);
     });
+
 
     it('throws NotFoundError for a slug nobody has', async () => {
       await expect(service.rename('nope', 'Acme Inc')).rejects.toThrow(
@@ -116,22 +149,22 @@ describe('OrganizationsService', () => {
 
   describe('setOperatorNote', () => {
     it('keeps the note without spaces at either end', async () => {
-      await service.create({ name: 'Acme Corp', slug: 'acme' });
+      const org = await service.create(aNewOrganization());
 
-      await service.setOperatorNote('acme', '  Renewal call on Friday.  ');
+      await service.setOperatorNote(org.slug, '  Renewal call on Friday.  ');
 
-      await expect(service.findBySlug('acme')).resolves.toMatchObject({
+      await expect(service.findBySlug(org.slug)).resolves.toMatchObject({
         operatorNote: 'Renewal call on Friday.',
       });
     });
 
     it('removes the note when the text is empty', async () => {
-      await service.create({ name: 'Acme Corp', slug: 'acme' });
-      await service.setOperatorNote('acme', 'Renewal call on Friday.');
+      const org = await service.create(aNewOrganization());
+      await service.setOperatorNote(org.slug, 'Renewal call on Friday.');
 
-      await service.setOperatorNote('acme', '   ');
+      await service.setOperatorNote(org.slug, '   ');
 
-      await expect(service.findBySlug('acme')).resolves.toMatchObject({
+      await expect(service.findBySlug(org.slug)).resolves.toMatchObject({
         operatorNote: null,
       });
     });
@@ -139,15 +172,16 @@ describe('OrganizationsService', () => {
 
   describe('setPlan', () => {
     it('changes the plan and nothing else', async () => {
-      await service.create({ name: 'Acme Corp', slug: 'acme' });
+      const org = await service.create(aNewOrganization());
 
-      await service.setPlan('acme', 'team');
+      await service.setPlan(org.slug, 'team');
 
-      await expect(service.findBySlug('acme')).resolves.toMatchObject({
-        name: 'Acme Corp',
+      await expect(service.findBySlug(org.slug)).resolves.toEqual({
+        ...org,
         plan: 'team',
       });
     });
+
 
     it('throws NotFoundError for a slug nobody has', async () => {
       await expect(service.setPlan('nope', 'team')).rejects.toThrow(

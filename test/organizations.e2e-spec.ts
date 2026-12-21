@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
+import { aNewOrganization } from '../src/organizations/organizations.builder.js';
 import { OrganizationsService } from '../src/organizations/organizations.service.js';
 
 // What these tests check is what a client sees: status codes, headers and
@@ -11,8 +12,9 @@ import { OrganizationsService } from '../src/organizations/organizations.service
 // about the contract: which URL, which method, which status (lesson 8).
 //
 // Needs the database from compose.yaml running, with the migrations applied
-// (`npx prisma migrate deploy`). Every test uses its own slug, so the tests
-// don't depend on each other or on rows left from earlier runs.
+// (`npx prisma migrate deploy`). Every organization comes from
+// aNewOrganization(), with a slug no other test or earlier run has used, so
+// the tests don't depend on each other or on rows left from earlier runs.
 describe('organizations', () => {
   let app: INestApplication<App>;
 
@@ -28,11 +30,6 @@ describe('organizations', () => {
     await app.close();
   });
 
-  // A slug no other test (or earlier run) has used: "test-" and 12 hex digits.
-  function uniqueSlug(): string {
-    return `test-${randomUUID().slice(-12)}`;
-  }
-
   function create(body: object): request.Test {
     return request(app.getHttpServer()).post('/organizations').send(body);
   }
@@ -47,28 +44,32 @@ describe('organizations', () => {
     return request(app.getHttpServer()).get(path);
   }
 
+  // An organization that exists, for a test about what happens to it next.
+  async function givenOrganization(): Promise<string> {
+    const organization = aNewOrganization();
+    await create(organization).expect(201);
+    return organization.slug;
+  }
+
   describe('POST /organizations', () => {
     it('creates an organization on the free plan', async () => {
-      const slug = uniqueSlug();
+      const organization = aNewOrganization();
 
-      const res = await create({ name: 'Acme Corp', slug }).expect(201);
+      const res = await create(organization).expect(201);
 
-      expect(res.body).toMatchObject({ name: 'Acme Corp', slug, plan: 'free' });
+      expect(res.body).toMatchObject({ ...organization, plan: 'free' });
     });
 
     it('says where the new organization lives', async () => {
-      const slug = uniqueSlug();
+      const organization = aNewOrganization();
 
-      const res = await create({ name: 'Acme Corp', slug }).expect(201);
+      const res = await create(organization).expect(201);
 
-      expect(res.headers.location).toBe(`/organizations/${slug}`);
+      expect(res.headers.location).toBe(`/organizations/${organization.slug}`);
     });
 
     it('gives a Location that leads to the organization it created', async () => {
-      const created = await create({
-        name: 'Acme Corp',
-        slug: uniqueSlug(),
-      }).expect(201);
+      const created = await create(aNewOrganization()).expect(201);
 
       const res = await get(created.headers.location ?? '').expect(200);
 
@@ -85,26 +86,27 @@ describe('organizations', () => {
     });
 
     it('answers 409 when the slug is taken', async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'First', slug }).expect(201);
+      const first = aNewOrganization();
+      await create(first).expect(201);
 
-      await create({ name: 'Second', slug }).expect(409);
+      await create(aNewOrganization({ slug: first.slug })).expect(409);
     });
 
     it('answers 400 for a reserved slug', async () => {
-      await create({ name: 'Admin', slug: 'admin' }).expect(400);
+      await create(aNewOrganization({ slug: 'admin' })).expect(400);
     });
 
     it('answers 400 for a slug with characters a URL would mangle', async () => {
-      await create({ name: 'Acme', slug: 'Acme Corp!' }).expect(400);
+      await create(aNewOrganization({ slug: 'Acme Corp!' })).expect(400);
     });
 
     it('answers 400 for an empty name', async () => {
-      await create({ name: '   ', slug: uniqueSlug() }).expect(400);
+      await create(aNewOrganization({ name: '   ' })).expect(400);
     });
 
     it('answers 400 when the name is not a string', async () => {
-      await create({ name: 42, slug: uniqueSlug() }).expect(400);
+      // A wrong type is outside what the builder takes, so set it after.
+      await create({ ...aNewOrganization(), name: 42 }).expect(400);
     });
 
     // Lesson 9: a form shows every problem at once, so the answer names them
@@ -126,11 +128,8 @@ describe('organizations', () => {
     });
 
     it('never takes the plan from the client (SPEC section 5)', async () => {
-      const slug = uniqueSlug();
-
       const res = await create({
-        name: 'Acme Corp',
-        slug,
+        ...aNewOrganization(),
         plan: 'enterprise',
       }).expect(201);
 
@@ -140,23 +139,25 @@ describe('organizations', () => {
 
   describe('GET /organizations/:slug', () => {
     it('returns the organization', async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'Acme Corp', slug }).expect(201);
+      const organization = aNewOrganization();
+      await create(organization).expect(201);
 
-      const res = await get(`/organizations/${slug}`).expect(200);
+      const res = await get(`/organizations/${organization.slug}`).expect(200);
 
-      expect(res.body).toMatchObject({ name: 'Acme Corp', slug });
+      expect(res.body).toMatchObject(organization);
     });
 
     it('answers 404 for a slug nobody has', async () => {
-      await get(`/organizations/${uniqueSlug()}`).expect(404);
+      // A new slug, and no organization made with it.
+      const { slug } = aNewOrganization();
+
+      await get(`/organizations/${slug}`).expect(404);
     });
   });
 
   describe('PATCH /organizations/:slug', () => {
     it('renames the organization and keeps its slug', async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'Acme Corp', slug }).expect(201);
+      const slug = await givenOrganization();
 
       const res = await update(slug, { name: '  Acme Inc  ' }).expect(200);
 
@@ -166,8 +167,7 @@ describe('organizations', () => {
     });
 
     it('gives the same answer when the same change is sent twice', async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'Acme Corp', slug }).expect(201);
+      const slug = await givenOrganization();
 
       const first = await update(slug, { name: 'Acme Inc' }).expect(200);
       const second = await update(slug, { name: 'Acme Inc' }).expect(200);
@@ -176,7 +176,7 @@ describe('organizations', () => {
     });
 
     it('answers 404 for a slug nobody has', async () => {
-      const slug = uniqueSlug();
+      const { slug } = aNewOrganization();
 
       const res = await update(slug, { name: 'Acme Inc' }).expect(404);
 
@@ -187,22 +187,19 @@ describe('organizations', () => {
     });
 
     it('answers 400 for an empty name', async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'Acme Corp', slug }).expect(201);
+      const slug = await givenOrganization();
 
       await update(slug, { name: '   ' }).expect(400);
     });
 
     it('answers 400 when the body has no name', async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'Acme Corp', slug }).expect(201);
+      const slug = await givenOrganization();
 
       await update(slug, {}).expect(400);
     });
 
     it('answers 400 when the name is not a string', async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'Acme Corp', slug }).expect(201);
+      const slug = await givenOrganization();
 
       const res = await update(slug, { name: 42 }).expect(400);
 
@@ -210,17 +207,16 @@ describe('organizations', () => {
     });
 
     it('never changes the slug (SPEC section 5)', async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'Acme Corp', slug }).expect(201);
+      const slug = await givenOrganization();
+      const other = aNewOrganization();
 
-      await update(slug, { name: 'Acme Inc', slug: uniqueSlug() }).expect(200);
+      await update(slug, { name: 'Acme Inc', slug: other.slug }).expect(200);
 
       await get(`/organizations/${slug}`).expect(200);
     });
 
     it('never changes the plan (SPEC section 5)', async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'Acme Corp', slug }).expect(201);
+      const slug = await givenOrganization();
 
       await update(slug, { name: 'Acme Inc', plan: 'enterprise' }).expect(200);
 
@@ -240,14 +236,13 @@ describe('organizations', () => {
     }
 
     it('POST answers with the public fields and nothing else', async () => {
-      const res = await create({ name: 'Acme Corp', slug: uniqueSlug() });
+      const res = await create(aNewOrganization());
 
       expect(fieldsOf(res.body)).toEqual(PUBLIC_FIELDS);
     });
 
     it('GET answers with the public fields and nothing else', async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'Acme Corp', slug }).expect(201);
+      const slug = await givenOrganization();
 
       const res = await get(`/organizations/${slug}`).expect(200);
 
@@ -255,8 +250,7 @@ describe('organizations', () => {
     });
 
     it('PATCH answers with the public fields and nothing else', async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'Acme Corp', slug }).expect(201);
+      const slug = await givenOrganization();
 
       const res = await update(slug, { name: 'Acme Inc' }).expect(200);
 
@@ -264,8 +258,7 @@ describe('organizations', () => {
     });
 
     it("never shows the operator's note", async () => {
-      const slug = uniqueSlug();
-      await create({ name: 'Acme Corp', slug }).expect(201);
+      const slug = await givenOrganization();
       const note = `churn risk ${randomUUID()}`;
       await app.get(OrganizationsService).setOperatorNote(slug, note);
 
@@ -277,7 +270,7 @@ describe('organizations', () => {
     });
 
     it('sends the creation time as an ISO 8601 timestamp in UTC', async () => {
-      const res = await create({ name: 'Acme Corp', slug: uniqueSlug() });
+      const res = await create(aNewOrganization());
 
       expect(res.body).toMatchObject({
         createdAt: expect.stringMatching(

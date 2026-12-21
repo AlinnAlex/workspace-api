@@ -1,10 +1,10 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { AppLogger } from '../src/logging/app-logger.js';
+import { aNewOrganization } from '../src/organizations/organizations.builder.js';
 import { DATABASE_URL } from '../src/prisma/prisma.constants.js';
 
 type LogRecord = Record<string, unknown>;
@@ -56,10 +56,6 @@ describe('error responses', () => {
     return app.getHttpServer();
   }
 
-  function uniqueSlug(): string {
-    return `test-${randomUUID().slice(-12)}`;
-  }
-
   describe('one shape for every refusal', () => {
     // Each of these is refused by a different part of the app.
     const refusals: [string, () => request.Test, number, string][] = [
@@ -87,7 +83,8 @@ describe('error responses', () => {
       ],
       [
         'an organization nobody has (the service)',
-        () => request(server()).get(`/organizations/${uniqueSlug()}`),
+        () =>
+          request(server()).get(`/organizations/${aNewOrganization().slug}`),
         404,
         'Not Found',
       ],
@@ -116,22 +113,19 @@ describe('error responses', () => {
 
     it('answers a taken slug as a 409 problem', async () => {
       app = await boot();
-      const slug = uniqueSlug();
-      await request(server())
-        .post('/organizations')
-        .send({ name: 'First', slug })
-        .expect(201);
+      const first = aNewOrganization();
+      await request(server()).post('/organizations').send(first).expect(201);
 
       const res = await request(server())
         .post('/organizations')
-        .send({ name: 'Second', slug })
+        .send(aNewOrganization({ slug: first.slug }))
         .expect(409);
 
       expect(res.body).toMatchObject({
         type: 'about:blank',
         title: 'Conflict',
         status: 409,
-        detail: `slug "${slug}" is already taken`,
+        detail: `slug "${first.slug}" is already taken`,
       });
     });
 
@@ -193,7 +187,7 @@ describe('error responses', () => {
 
       const res = await request(server())
         .post('/organizations')
-        .send({ name: '   ' })
+        .send(aNewOrganization({ name: '   ' }))
         .expect(400);
 
       expect(res.body.errors).toEqual([
@@ -210,7 +204,7 @@ describe('error responses', () => {
 
       const res = await request(server())
         .post('/organizations')
-        .send({ name: 'x'.repeat(101), slug: uniqueSlug() })
+        .send(aNewOrganization({ name: 'x'.repeat(101) }))
         .expect(400);
 
       expect(res.body.errors).toEqual([
@@ -227,7 +221,7 @@ describe('error responses', () => {
 
       const res = await request(server())
         .post('/organizations')
-        .send({ name: 'Acme', slug: 'Acme Corp' })
+        .send(aNewOrganization({ slug: 'Acme Corp' }))
         .expect(400);
 
       expect(res.body.errors).toEqual([
@@ -244,7 +238,7 @@ describe('error responses', () => {
 
       const res = await request(server())
         .post('/organizations')
-        .send({ name: 'Admin', slug: 'admin' })
+        .send(aNewOrganization({ slug: 'admin' }))
         .expect(400);
 
       expect(res.body.errors).toEqual([
@@ -258,14 +252,14 @@ describe('error responses', () => {
 
     it('answers a rename the same way', async () => {
       app = await boot();
-      const slug = uniqueSlug();
+      const organization = aNewOrganization();
       await request(server())
         .post('/organizations')
-        .send({ name: 'Acme', slug })
+        .send(organization)
         .expect(201);
 
       const res = await request(server())
-        .patch(`/organizations/${slug}`)
+        .patch(`/organizations/${organization.slug}`)
         .send({ name: '' })
         .expect(400);
 
