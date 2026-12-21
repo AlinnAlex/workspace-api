@@ -11,66 +11,7 @@ import type {
   OrganizationsRepository,
 } from './organizations.repository.js';
 import { OrganizationsService } from './organizations.service.js';
-
-/** Every public method of the real repository, with the same signatures. */
-type RepositoryShape = Pick<
-  OrganizationsRepository,
-  keyof OrganizationsRepository
->;
-
-/**
- * A fake: the repository's behavior, with a Map where the real one has a
- * table. It keeps the real one's promises, because the service relies on
- * them: a taken slug throws ConflictError, an unknown slug gives null, and a
- * change left undefined leaves the field as it was.
- */
-class InMemoryOrganizationsRepository implements RepositoryShape {
-  private readonly organizations = new Map<string, Organization>();
-
-  findBySlug(slug: string): Promise<Organization | null> {
-    return Promise.resolve(this.organizations.get(slug) ?? null);
-  }
-
-  create(data: NewOrganization): Promise<Organization> {
-    if (this.organizations.has(data.slug)) {
-      return Promise.reject(
-        new ConflictError(`slug "${data.slug}" is already taken`),
-      );
-    }
-    const organization: Organization = {
-      id: randomUUID(),
-      name: data.name,
-      slug: data.slug,
-      plan: 'free',
-      createdAt: new Date(),
-      operatorNote: null,
-    };
-    this.organizations.set(organization.slug, organization);
-    return Promise.resolve(organization);
-  }
-
-  update(
-    slug: string,
-    changes: OrganizationChanges,
-  ): Promise<Organization | null> {
-    const current = this.organizations.get(slug);
-    if (current === undefined) {
-      return Promise.resolve(null);
-    }
-    const updated: Organization = {
-      ...current,
-      name: changes.name ?? current.name,
-      plan: changes.plan ?? current.plan,
-      // null is a value here (no note), so only undefined means "unchanged".
-      operatorNote:
-        changes.operatorNote === undefined
-          ? current.operatorNote
-          : changes.operatorNote,
-    };
-    this.organizations.set(slug, updated);
-    return Promise.resolve(updated);
-  }
-}
+import { InMemoryOrganizationsRepository, OrganizationsRepositoryShape } from './organizations.repository.fake.js';
 
 // No Nest and no database: the service gets its repository through the
 // constructor (lesson 2), so the test hands it the fake.
@@ -78,7 +19,7 @@ describe('OrganizationsService', () => {
   let service: OrganizationsService;
 
   beforeEach(() => {
-    const repository: RepositoryShape = new InMemoryOrganizationsRepository();
+    const repository: OrganizationsRepositoryShape = new InMemoryOrganizationsRepository();
     // The constructor asks for the class, whose private `prisma` field no
     // fake has. RepositoryShape has checked everything the service can call;
     // this cast only waives that field.

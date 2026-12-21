@@ -6,7 +6,10 @@ import type { PrismaService } from '../prisma/prisma.service.js';
 // constructor, so a test can hand it anything with the same shape.
 describe('HealthService', () => {
   function serviceWhosePing(ping: () => Promise<void>): HealthService {
-    return new HealthService({ ping } as unknown as PrismaService);
+    // Typed against the real class, so a change to ping() breaks this test.
+    // The cast only waives the members HealthService never calls.
+    const prisma: Pick<PrismaService, 'ping'> = { ping };
+    return new HealthService(prisma as PrismaService);
   }
 
   it('reports the database as up when the ping succeeds', async () => {
