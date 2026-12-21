@@ -1,29 +1,23 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
 import { aNewOrganization } from '../src/organizations/organizations.builder.js';
 import { OrganizationsService } from '../src/organizations/organizations.service.js';
+import { createTestApp } from './app.js';
 
 // What these tests check is what a client sees: status codes, headers and
 // bodies. They say nothing about how the code is arranged (lesson 7), only
 // about the contract: which URL, which method, which status (lesson 8).
 //
-// Needs the database from compose.yaml running, with the migrations applied
-// (`npx prisma migrate deploy`). Every organization comes from
-// aNewOrganization(), with a slug no other test or earlier run has used, so
-// the tests don't depend on each other or on rows left from earlier runs.
+// Every organization comes from aNewOrganization(), with a slug no other test
+// has used, so the tests don't depend on each other, and the test files can
+// share one database while they run at the same time.
 describe('organizations', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = moduleRef.createNestApplication({ logger: false });
-    await app.init();
+    app = await createTestApp();
   });
 
   afterAll(async () => {

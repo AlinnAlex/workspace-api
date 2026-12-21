@@ -1,25 +1,21 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { AppLogger } from '../src/logging/app-logger.js';
 import { aNewOrganization } from '../src/organizations/organizations.builder.js';
-import { DATABASE_URL } from '../src/prisma/prisma.constants.js';
+import { createTestApp } from './app.js';
 
 type LogRecord = Record<string, unknown>;
 
 // The error contract (lesson 10, SPEC section 13): every error response is
 // Problem Details (RFC 9457), whoever refused the request. These tests check
 // what a client sees, the way a client's code would read it.
-//
-// Needs the database from compose.yaml running, like the other e2e tests.
 describe('error responses', () => {
   let app: INestApplication<App> | undefined;
   let lines: string[];
 
   beforeEach(() => {
-    // Collect what the app writes, to check what it logged.
+    // Collect what the app writes, to check what it logged (and to keep the
+    // errors these tests cause on purpose out of the test output).
     lines = [];
     const collect = (chunk: unknown): boolean => {
       lines.push(...String(chunk).split('\n').filter(Boolean));
@@ -35,24 +31,8 @@ describe('error responses', () => {
     vi.restoreAllMocks();
   });
 
-  // Boots the app the way main.ts does. With `databaseUrl`, the real
-  // PrismaService gets that URL instead of the one from .env.
-  async function boot(databaseUrl?: string): Promise<INestApplication<App>> {
-    let builder = Test.createTestingModule({ imports: [AppModule] });
-    if (databaseUrl) {
-      builder = builder.overrideProvider(DATABASE_URL).useValue(databaseUrl);
-    }
-    const moduleRef = await builder.compile();
-    const nestApp = moduleRef.createNestApplication<INestApplication<App>>({
-      bufferLogs: true,
-    });
-    nestApp.useLogger(nestApp.get(AppLogger));
-    await nestApp.init();
-    return nestApp;
-  }
-
   function server(): App {
-    if (!app) throw new Error('boot() first');
+    if (!app) throw new Error('createTestApp() first');
     return app.getHttpServer();
   }
 
@@ -99,7 +79,7 @@ describe('error responses', () => {
     it.each(refusals)(
       'answers %s as application/problem+json',
       async (_what, send, status, title) => {
-        app = await boot();
+        app = await createTestApp();
 
         const res = await send().expect(status);
 
@@ -112,7 +92,7 @@ describe('error responses', () => {
     );
 
     it('answers a taken slug as a 409 problem', async () => {
-      app = await boot();
+      app = await createTestApp();
       const first = aNewOrganization();
       await request(server()).post('/organizations').send(first).expect(201);
 
@@ -130,7 +110,7 @@ describe('error responses', () => {
     });
 
     it('carries the request ID the response header and the logs carry', async () => {
-      app = await boot();
+      app = await createTestApp();
 
       const res = await request(server()).get('/nope').expect(404);
 
@@ -143,7 +123,7 @@ describe('error responses', () => {
   // sentence for the client's developer (`detail`). SPEC section 13.
   describe('field errors a form can show next to its inputs', () => {
     it('points at every field of the body that has the wrong type', async () => {
-      app = await boot();
+      app = await createTestApp();
 
       const res = await request(server())
         .post('/organizations')
@@ -157,7 +137,7 @@ describe('error responses', () => {
     });
 
     it('says a missing field has the wrong type', async () => {
-      app = await boot();
+      app = await createTestApp();
 
       const res = await request(server())
         .post('/organizations')
@@ -170,7 +150,7 @@ describe('error responses', () => {
     });
 
     it('points at the whole body when it is not an object', async () => {
-      app = await boot();
+      app = await createTestApp();
 
       const res = await request(server())
         .post('/organizations')
@@ -183,7 +163,7 @@ describe('error responses', () => {
     });
 
     it('reports a broken rule the same way as a wrong type', async () => {
-      app = await boot();
+      app = await createTestApp();
 
       const res = await request(server())
         .post('/organizations')
@@ -200,7 +180,7 @@ describe('error responses', () => {
     });
 
     it('says when the name is too long', async () => {
-      app = await boot();
+      app = await createTestApp();
 
       const res = await request(server())
         .post('/organizations')
@@ -217,7 +197,7 @@ describe('error responses', () => {
     });
 
     it('says when the slug has the wrong format', async () => {
-      app = await boot();
+      app = await createTestApp();
 
       const res = await request(server())
         .post('/organizations')
@@ -234,7 +214,7 @@ describe('error responses', () => {
     });
 
     it('points at the slug when the slug is reserved', async () => {
-      app = await boot();
+      app = await createTestApp();
 
       const res = await request(server())
         .post('/organizations')
@@ -251,7 +231,7 @@ describe('error responses', () => {
     });
 
     it('answers a rename the same way', async () => {
-      app = await boot();
+      app = await createTestApp();
       const organization = aNewOrganization();
       await request(server())
         .post('/organizations')
@@ -280,7 +260,7 @@ describe('error responses', () => {
       'postgresql://workspace:workspace@127.0.0.1:1/workspace';
 
     it('answers 500 and says nothing about what failed', async () => {
-      app = await boot(unreachable);
+      app = await createTestApp({ env: { DATABASE_URL: unreachable } });
 
       const res = await request(server())
         .get('/organizations/acme')
@@ -303,7 +283,7 @@ describe('error responses', () => {
     });
 
     it('logs the error with the request ID the client was given', async () => {
-      app = await boot(unreachable);
+      app = await createTestApp({ env: { DATABASE_URL: unreachable } });
 
       const res = await request(server())
         .get('/organizations/acme')

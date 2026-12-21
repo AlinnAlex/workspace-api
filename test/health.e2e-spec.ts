@@ -1,13 +1,9 @@
-import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { DATABASE_URL } from '../src/prisma/prisma.constants.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { createTestApp } from './app.js';
 
-// Needs the database from compose.yaml running (`docker compose up -d --wait`)
-// and a .env file.
 describe('GET /health', () => {
   let app: INestApplication<App> | undefined;
 
@@ -16,23 +12,8 @@ describe('GET /health', () => {
     app = undefined;
   });
 
-  // Boots the whole app. With `databaseUrl`, the real PrismaService is built
-  // as usual, but Nest hands it this URL instead of the one from .env.
-  async function boot(databaseUrl?: string): Promise<INestApplication<App>> {
-    let builder = Test.createTestingModule({ imports: [AppModule] });
-    if (databaseUrl) {
-      builder = builder.overrideProvider(DATABASE_URL).useValue(databaseUrl);
-    }
-    const moduleRef = await builder.compile();
-    const nestApp = moduleRef.createNestApplication<INestApplication<App>>({
-      logger: false,
-    });
-    await nestApp.init();
-    return nestApp;
-  }
-
   it('answers 200 when the database answers', async () => {
-    app = await boot();
+    app = await createTestApp();
 
     await request(app.getHttpServer())
       .get('/health')
@@ -44,7 +25,11 @@ describe('GET /health', () => {
   it('answers 503, not 500, when the database is unreachable', async () => {
     // A port where nothing listens: the failure is a real connection error
     // from the real driver, not a mock.
-    app = await boot('postgresql://workspace:workspace@127.0.0.1:1/workspace');
+    app = await createTestApp({
+      env: {
+        DATABASE_URL: 'postgresql://workspace:workspace@127.0.0.1:1/workspace',
+      },
+    });
 
     await request(app.getHttpServer())
       .get('/health')
@@ -55,21 +40,20 @@ describe('GET /health', () => {
   it('answers 500, not 503, when the check itself is broken', async () => {
     // A bug in our code, not an outage: here a PrismaService that throws a
     // TypeError, as a typo or a missing provider would.
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(PrismaService)
-      .useValue({
-        ping: () =>
-          Promise.reject(
-            new TypeError(
-              "Cannot read properties of undefined (reading '$queryRaw')",
+    app = await createTestApp({
+      // The app logs this error, as it should. The test causes it on purpose,
+      // so it keeps the line out of the test output.
+      env: { LOG_LEVEL: 'fatal' },
+      override: (builder) =>
+        builder.overrideProvider(PrismaService).useValue({
+          ping: () =>
+            Promise.reject(
+              new TypeError(
+                "Cannot read properties of undefined (reading '$queryRaw')",
+              ),
             ),
-          ),
-      })
-      .compile();
-    app = moduleRef.createNestApplication<INestApplication<App>>({
-      logger: false,
+        }),
     });
-    await app.init();
 
     const response = await request(app.getHttpServer())
       .get('/health')

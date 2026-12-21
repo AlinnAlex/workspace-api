@@ -1,12 +1,15 @@
 import type { INestApplicationContext } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
 import { CliModule } from '../src/cli/cli.module.js';
 import { runCommand, type Output } from '../src/cli/commands.js';
+import { AppConfig } from '../src/config/config.js';
 import { aNewOrganization } from '../src/organizations/organizations.builder.js';
 import { OrganizationsService } from '../src/organizations/organizations.service.js';
+import { testConfig } from './app.js';
 
-// Runs the operator's commands in-process, against the real database, the way
-// src/cli/main.ts does, but with the output collected instead of printed.
+// Runs the operator's commands in-process, the way src/cli/main.ts does, but
+// against the tests' database and with the output collected instead of
+// printed.
 describe('operator command line', () => {
   let app: INestApplicationContext;
   let out: string[];
@@ -17,9 +20,12 @@ describe('operator command line', () => {
   };
 
   beforeAll(async () => {
-    app = await NestFactory.createApplicationContext(CliModule, {
-      logger: false,
-    });
+    // What src/cli/main.ts builds, with the tests' configuration.
+    const moduleRef = await Test.createTestingModule({ imports: [CliModule] })
+      .overrideProvider(AppConfig)
+      .useValue(testConfig())
+      .compile();
+    app = await moduleRef.init();
   });
 
   afterAll(async () => {

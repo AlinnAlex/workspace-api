@@ -1,15 +1,10 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { AppModule } from '../src/app.module.js';
-import { AppLogger } from '../src/logging/app-logger.js';
-import { DATABASE_URL } from '../src/prisma/prisma.constants.js';
+import { createTestApp } from './app.js';
 
 type LogRecord = Record<string, unknown>;
 
-// Needs the database from compose.yaml running and a .env file, like the
-// health tests: it boots the whole app.
 describe('logging', () => {
   let app: INestApplication<App> | undefined;
   let lines: string[];
@@ -31,19 +26,12 @@ describe('logging', () => {
     vi.restoreAllMocks();
   });
 
-  // Boots the app the way main.ts does: buffered startup logs, then AppLogger.
-  async function boot(databaseUrl?: string): Promise<INestApplication<App>> {
-    let builder = Test.createTestingModule({ imports: [AppModule] });
-    if (databaseUrl) {
-      builder = builder.overrideProvider(DATABASE_URL).useValue(databaseUrl);
-    }
-    const moduleRef = await builder.compile();
-    const nestApp = moduleRef.createNestApplication<INestApplication<App>>({
-      bufferLogs: true,
-    });
-    nestApp.useLogger(nestApp.get(AppLogger));
-    await nestApp.init();
-    return nestApp;
+  // These tests are about the log, so they ask for production's default
+  // level, at which every request gets a line.
+  function boot(
+    env: Record<string, string> = {},
+  ): Promise<INestApplication<App>> {
+    return createTestApp({ env: { LOG_LEVEL: 'log', ...env } });
   }
 
   // Every line the app wrote that is a JSON object.
@@ -112,7 +100,9 @@ describe('logging', () => {
 
   it('gives a line logged deep inside the request the same ID', async () => {
     // An unreachable database makes HealthService log a warning.
-    app = await boot('postgresql://workspace:workspace@127.0.0.1:1/workspace');
+    app = await boot({
+      DATABASE_URL: 'postgresql://workspace:workspace@127.0.0.1:1/workspace',
+    });
 
     const res = await request(app.getHttpServer()).get('/health').expect(503);
     const requestId = res.headers['x-request-id'];

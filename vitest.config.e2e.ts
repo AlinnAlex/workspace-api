@@ -1,4 +1,3 @@
-import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -7,8 +6,11 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
-    // End-to-end tests boot the whole app, so they need the same variables
-    // as `npm run start:dev`: read them from .env (prefix '' = all of them).
-    env: loadEnv('test', process.cwd(), ''),
+    // The end-to-end tests get a Postgres of their own, started and built by
+    // the same setup as the integration tests (lesson 16). Their files run at
+    // the same time, against the same database: every test makes its own
+    // organizations with unique slugs (lesson 17), so they don't collide.
+    globalSetup: ['./test/global-setup.ts'],
   },
 });
+
