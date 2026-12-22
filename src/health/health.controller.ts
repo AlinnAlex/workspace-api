@@ -3,8 +3,7 @@ import type { Response } from 'express';
 import { HealthService, type HealthReport } from './health.service.js';
 import { ApiExcludeController } from '@nestjs/swagger';
 
-// Not in the OpenAPI document: it's for monitors, not for the API's clients,
-// and SPEC section 3 is its contract.
+// Not in the OpenAPI document: it's for monitors, not for the API's clients.
 @ApiExcludeController()
 @Controller('health')
 export class HealthController {

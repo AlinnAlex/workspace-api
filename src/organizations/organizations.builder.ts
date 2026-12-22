@@ -16,7 +16,7 @@ export function aNewOrganization(
 ): NewOrganization {
   return {
     // `??` and not a spread: `{ ...defaults, ...values }` would copy an
-    // explicit `slug: undefined` over the default (lesson 15).
+    // explicit `slug: undefined` over the default.
     name: values.name ?? 'Acme Corp',
     slug: values.slug ?? `test-${randomUUID().slice(-12)}`,
   };

@@ -1,5 +1,5 @@
 # Local infrastructure for the Workspace API. The API itself runs on the host
-# (npm run start:dev) until lesson 21 puts it in a container.
+# (npm run start:dev), not in a container.
 name: workspace
 
 services:

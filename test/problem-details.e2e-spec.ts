@@ -6,7 +6,7 @@ import { createTestApp } from './app.js';
 
 type LogRecord = Record<string, unknown>;
 
-// The error contract (lesson 10, SPEC section 13): every error response is
+// The error contract: every error response is
 // Problem Details (RFC 9457), whoever refused the request. These tests check
 // what a client sees, the way a client's code would read it.
 describe('error responses', () => {
@@ -119,8 +119,8 @@ describe('error responses', () => {
   });
 
   // Each field error says where the value is (`pointer`), why it's wrong in a
-  // word a program can compare (`code`, lesson 14), and the same in a
-  // sentence for the client's developer (`detail`). SPEC section 13.
+  // word a program can compare (`code`), and the same in a
+  // sentence for the client's developer (`detail`).
   describe('field errors a form can show next to its inputs', () => {
     it('points at every field of the body that has the wrong type', async () => {
       app = await createTestApp();

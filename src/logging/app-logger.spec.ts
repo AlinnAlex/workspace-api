@@ -81,7 +81,7 @@ describe('AppLogger', () => {
 
   it('keeps each request its own ID across awaits', async () => {
     const logger = await buildLogger('log');
-    // Two requests whose steps interleave, like the lesson's digest demo.
+    // Two requests whose steps interleave.
     const request = (requestId: string, waitMs: number) =>
       runWithRequestContext({ requestId }, async () => {
         logger.log('step 1');

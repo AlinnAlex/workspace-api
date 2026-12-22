@@ -35,7 +35,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
 /**
  * Zod writes `"additionalProperties": false` on every object it describes:
  * "this object never has any other field". This API adds fields to its
- * responses (SPEC section 11), so its named schemas, which describe what it
+ * responses, so its named schemas, which describe what it
  * answers, don't make that promise. Request bodies are described inline, not
  * here, and keep what their schemas say.
  */

@@ -9,8 +9,7 @@
     "test",
     "dist",
     "**/*spec.ts",
-    // Test code kept next to what it tests: fakes and contracts (lesson 16),
-    // builders (lesson 17).
+    // Test code kept next to what it tests: fakes, contracts, builders.
     "**/*.fake.ts",
     "**/*.contract.ts",
     "**/*.builder.ts"

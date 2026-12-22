@@ -7,8 +7,8 @@ import { OrganizationsService } from '../src/organizations/organizations.service
 import { createTestApp } from './app.js';
 
 // What these tests check is what a client sees: status codes, headers and
-// bodies. They say nothing about how the code is arranged (lesson 7), only
-// about the contract: which URL, which method, which status (lesson 8).
+// bodies. They say nothing about how the code is arranged, only
+// about the contract: which URL, which method, which status.
 //
 // Every organization comes from aNewOrganization(), with a slug no other test
 // has used, so the tests don't depend on each other, and the test files can
@@ -103,8 +103,8 @@ describe('organizations', () => {
       await create({ ...aNewOrganization(), name: 42 }).expect(400);
     });
 
-    // Lesson 9: a form shows every problem at once, so the answer names them
-    // all. Lesson 10: each one says where it is (test/problem-details...).
+    // A form shows every problem at once, so the answer names them all. Each
+    // one says where it is (test/problem-details.e2e-spec.ts).
     it('names every field that has the wrong type, not only the first', async () => {
       const res = await create({ name: 42, slug: 7 }).expect(400);
 
@@ -121,7 +121,7 @@ describe('organizations', () => {
       await request(app.getHttpServer()).post('/organizations').expect(400);
     });
 
-    it('never takes the plan from the client (SPEC section 5)', async () => {
+    it('never takes the plan from the client', async () => {
       const res = await create({
         ...aNewOrganization(),
         plan: 'enterprise',
@@ -200,7 +200,7 @@ describe('organizations', () => {
       expect(res.body).toMatchObject({ errors: [{ pointer: '#/name' }] });
     });
 
-    it('never changes the slug (SPEC section 5)', async () => {
+    it('never changes the slug', async () => {
       const slug = await givenOrganization();
       const other = aNewOrganization();
 
@@ -209,7 +209,7 @@ describe('organizations', () => {
       await get(`/organizations/${slug}`).expect(200);
     });
 
-    it('never changes the plan (SPEC section 5)', async () => {
+    it('never changes the plan', async () => {
       const slug = await givenOrganization();
 
       await update(slug, { name: 'Acme Inc', plan: 'enterprise' }).expect(200);
@@ -219,10 +219,10 @@ describe('organizations', () => {
     });
   });
 
-  // Lesson 12: a response shows the fields the API chose to publish, and no
+  // A response shows the fields the API chose to publish, and no
   // other. These look at the whole body, not at a few fields of it, because
   // the bug they guard against is a field nobody asked for.
-  describe('what a client sees (SPEC section 5)', () => {
+  describe('what a client sees', () => {
     const PUBLIC_FIELDS = ['createdAt', 'name', 'plan', 'slug'];
 
     function fieldsOf(body: object): string[] {

@@ -12,7 +12,7 @@ import { OrganizationsService } from './organizations.service.js';
 import { aNewOrganization } from './organizations.builder.js';
 
 // No Nest and no database: the service gets its repository through the
-// constructor (lesson 2), so the test hands it the fake.
+// constructor, so the test hands it the fake.
 //
 // Each test states the values it is about. The rest come from
 // aNewOrganization(), valid, so that only the stated value can break a rule.
@@ -71,7 +71,7 @@ describe('OrganizationsService', () => {
 
   });
 
-  // SPEC section 5: a name is 1 to 100 characters, spaces at either end
+  // A name is 1 to 100 characters, spaces at either end
   // dropped. Each test changes the name and nothing else.
   describe('the length of a name', () => {
     it('accepts a name of 1 character', async () => {
