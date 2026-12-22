@@ -17,7 +17,7 @@ describe('loadConfig', () => {
   });
 
   it('keeps only the variables it knows about', () => {
-    const config = loadConfig({ ...valid, HOME: '/home/alin', SHELL: 'bash' });
+    const config = loadConfig({ ...valid, HOME: '/home/someone', SHELL: 'bash' });
 
     expect(Object.keys(config).sort()).toEqual([
       'databaseUrl',
