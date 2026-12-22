@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { coverage } from './vitest.coverage.js';
 
 // Integration tests: one piece of the app (a repository) with the real thing
 // it talks to (Postgres). Run with `npm run test:int`; they need Docker.
@@ -17,6 +18,7 @@ export default defineConfig({
     // tables before it starts. Two files running at once would empty each
     // other's tables halfway through a test, so they run one after another.
     fileParallelism: false,
+    coverage: coverage('int'),
   },
 });
 
