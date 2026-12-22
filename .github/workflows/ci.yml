@@ -31,3 +31,36 @@ jobs:
       - run: npm run test:int
       - run: npm run test:e2e
       - run: npm run build
+
+  client:
+    name: Client
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run check
+
+  contract:
+    name: Contract
+    # Compares with the branch the pull request goes into. A push to main has
+    # nothing to compare with.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Checkout brings one commit, the one to test. Get the one to compare with.
+      - run: git fetch --depth=1 origin "$GITHUB_BASE_REF"
+      - run: npm run openapi:breaking
+        env:
+          OPENAPI_BASE: FETCH_HEAD
+
