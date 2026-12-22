@@ -1,0 +1,66 @@
+name: CI
+
+# When: for every pull request, each time commits are pushed to it, and again
+# on main after a merge.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# What the run's own GitHub token may do: read the code, nothing else.
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The cheap checks first: the job stops at the first one that fails.
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      # These start their own Postgres in Docker, which the runner has.
+      - run: npm run test:int
+      - run: npm run test:e2e
+      - run: npm run build
+
+  client:
+    name: Client
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run check
+
+  contract:
+    name: Contract
+    # Compares with the branch the pull request goes into. A push to main has
+    # nothing to compare with.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Checkout brings one commit, the one to test. Get the one to compare with.
+      - run: git fetch --depth=1 origin "$GITHUB_BASE_REF"
+      - run: npm run openapi:breaking
+        env:
+          OPENAPI_BASE: FETCH_HEAD
+

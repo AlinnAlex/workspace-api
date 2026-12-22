@@ -17,7 +17,7 @@
     "start:prod": "node --env-file-if-exists=.env dist/main",
     "cli": "nest build && node --env-file-if-exists=.env dist/cli/main.js",
     "openapi": "nest build && node dist/openapi/write-openapi.js",
-    "openapi:breaking": "git show HEAD:openapi.json | docker run --rm -i -v \"$PWD:/specs:ro\" tufin/oasdiff:v1.41.0 breaking - /specs/openapi.json --fail-on MISSING-VERSION-BUMP",
+    "openapi:breaking": "git show ${OPENAPI_BASE:-HEAD}:openapi.json | docker run --rm -i -v \"$PWD:/specs:ro\" tufin/oasdiff:v1.41.0 breaking - /specs/openapi.json --fail-on MISSING-VERSION-BUMP",
     "lint": "oxlint --type-aware src/ test/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
