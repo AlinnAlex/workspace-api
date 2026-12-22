@@ -8,9 +8,7 @@ I'm building it to learn backend development properly, one lesson at a time, and
 the lessons. What exists today: organizations over a REST API and an
 operator's command line. Sign-in, permissions, projects and tasks come next.
 
-- [`SPEC.md`](SPEC.md): what the finished application does.
-- [`ARCHITECTURE.md`](ARCHITECTURE.md): how the code is arranged, and which parts may depend on which.
-- [`openapi.json`](openapi.json): the API's contract, generated from the code.
+The API's contract is [`openapi.json`](openapi.json), generated from the code.
 
 ## Run it
 

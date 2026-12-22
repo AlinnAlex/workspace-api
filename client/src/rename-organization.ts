@@ -9,7 +9,7 @@ const name = process.argv[3] ?? '';
 
 const api = createClient<paths>({ baseUrl: 'http://localhost:3000' });
 
-// The form's own words for the codes it knows (SPEC section 13). The API may
+// The form's own words for the codes it knows. The API may
 // add codes at any time, so a code that isn't here gets the API's `detail`.
 const MESSAGES = new Map([
   ['blank', 'Give your organization a name.'],

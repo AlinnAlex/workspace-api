@@ -2,7 +2,7 @@
 
 A stand-in for the web client: a script that calls the Workspace API the way
 a page would. It has its own `package.json`, like a frontend repository, and
-takes its types from the API's `openapi.json` (lesson 13).
+takes its types from the API's `openapi.json`.
 
 ```
 cd client

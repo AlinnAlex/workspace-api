@@ -73,9 +73,9 @@ describe('the OpenAPI document', () => {
     ]);
   });
 
-  // Every answer a route can give, and no other: the table of error answers
-  // in lesson 13. A 400 documented on the GET, or a PATCH without its 404,
-  // fails here, though the drift test above would still pass.
+  // Every answer a route can give, and no other. A 400 documented on the
+  // GET, or a PATCH without its 404, fails here, though the drift test above
+  // would still pass.
   it('documents exactly the answers each route can give', () => {
     const { paths } = buildOpenApiDocument(app);
     const answers = (operation?: { responses: object }) =>
@@ -97,7 +97,7 @@ describe('the OpenAPI document', () => {
     ]);
   });
 
-  // Lesson 14: what the document promises is what clients may rely on, so it
+  // What the document promises is what clients may rely on, so it
   // promises only what the API will keep.
   describe('promises only what the API will keep', () => {
     it('keeps pointer and detail in every field error, next to the code', () => {

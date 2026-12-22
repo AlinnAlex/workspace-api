@@ -22,7 +22,7 @@ export type FieldError = z.infer<typeof fieldError>;
 /**
  * The body of every error response: Problem Details (RFC 9457), sent as
  * `application/problem+json`. `type`, `title`, `status` and `detail` are the
- * RFC's members; `errors` and `requestId` are this API's own (SPEC section 13).
+ * RFC's members; `errors` and `requestId` are this API's own.
  * A schema, like a response's, so the OpenAPI document can describe it.
  */
 export const problemDetails = z

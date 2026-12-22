@@ -42,7 +42,7 @@ describe('RequestValidationException', () => {
   });
 
   it("answers with the API's own codes, not the schema library's", () => {
-    // Zod's codes can change with Zod; this API's codes can't (SPEC section 13).
+    // Zod's codes can change with Zod; this API's codes can't.
     const exception = new RequestValidationException([
       { message: 'too small', path: ['name'], code: 'too_small' },
       { message: 'no code at all', path: ['slug'] },

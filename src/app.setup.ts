@@ -10,13 +10,13 @@ import { buildOpenApiDocument } from './openapi/openapi.js';
  * A line here is checked by every end-to-end test; a line in main.ts by none.
  *
  * Use a module where one will do: a guard, pipe, interceptor or filter is an
- * APP_ provider, and middleware goes in configure() (lesson 4).
+ * APP_ provider, and middleware goes in configure().
  */
 export function setUpApp(app: INestApplication): void {
   app.useLogger(app.get(AppLogger));
 
   // The API's description, generated from the code: browse it at /docs, or
-  // download it from /openapi.json (lesson 13).
+  // download it from /openapi.json.
   SwaggerModule.setup('docs', app, () => buildOpenApiDocument(app), {
     jsonDocumentUrl: 'openapi.json',
   });

@@ -5,7 +5,7 @@ import type { App } from 'supertest/types.js';
 import { OPENAPI_FILE } from '../src/openapi/openapi.js';
 import { createTestApp } from './app.js';
 
-// SPEC section 11: the API publishes its description, without sign-in.
+// The API publishes its description, without sign-in.
 // src/openapi/openapi.spec.ts checks that the committed openapi.json matches
 // the code; these check that the running API serves it.
 describe('the API description', () => {

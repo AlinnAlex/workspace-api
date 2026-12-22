@@ -9,7 +9,7 @@ export default defineConfig({
     root: './',
     include: ['**/*.int-spec.ts'],
     // Runs once before any test file, and its teardown once after the last:
-    // starts a throwaway Postgres and builds its tables (lesson 16).
+    // starts a throwaway Postgres and builds its tables.
     globalSetup: ['./test/global-setup.ts'],
     // Runs in each test file before its tests: no SQL debug lines.
     setupFiles: ['./test/quiet-logs.ts'],

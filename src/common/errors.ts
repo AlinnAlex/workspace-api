@@ -24,7 +24,7 @@ export class ConflictError extends DomainError {}
 
 /**
  * Why a value is wrong, as a word a program can compare: a client shows its
- * own message for each one. Part of the API's contract (SPEC section 13): a
+ * own message for each one. Part of the API's contract: a
  * code can be added, never renamed or removed.
  */
 export const INVALID_INPUT_CODES = [
