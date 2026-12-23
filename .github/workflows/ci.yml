@@ -16,8 +16,15 @@ jobs:
     name: API
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      # Lets the job prove to SonarQube Cloud which repository it runs for.
+      id-token: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The whole history: SonarQube dates each line with it.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -26,12 +33,23 @@ jobs:
       # The cheap checks first: the job stops at the first one that fails.
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm test -- --coverage
       # These start their own Postgres in Docker, which the runner has.
-      - run: npm run test:int
-      - run: npm run test:e2e
+      - run: npm run test:int -- --coverage
+      - run: npm run test:e2e -- --coverage
       - run: npm run build
-
+      # Sends the code and the coverage to SonarQube Cloud, which answers with
+      # a check of its own, "SonarCloud Code Analysis". Nothing is stored here:
+      # the first step gets a token that works for this project, for minutes.
+      # Other people's code in a job that can get a token: an exact commit, not
+      # a tag that can be moved.
+      - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        id: sonar
+      - uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        with:
+          args: >
+            -Dsonar.organization=${{ steps.sonar.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.sonar.outputs.project-key }}
   client:
     name: Client
     runs-on: ubuntu-latest
