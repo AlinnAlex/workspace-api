@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { coverage } from './vitest.coverage.js';
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -11,6 +12,7 @@ export default defineConfig({
     // the same time, against the same database: every test makes its own
     // organizations with unique slugs, so they don't collide.
     globalSetup: ['./test/global-setup.ts'],
+    coverage: coverage('e2e'),
   },
 });
 
