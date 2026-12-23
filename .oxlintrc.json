@@ -8,7 +8,7 @@
     "import/no-cycle": "error",
     "node/no-process-env": "error",
     "typescript/only-throw-error": "error",
-    "typescript/return-await": "error",
+    "typescript/return-await": "error"
 
   },
   "overrides": [
