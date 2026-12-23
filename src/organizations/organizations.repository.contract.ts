@@ -35,6 +35,30 @@ export function organizationsRepositoryContract(
       expect(created.createdAt).toBeInstanceOf(Date);
     });
 
+    it('has no description and is in UTC when neither is given', async () => {
+      const created = await repository.create({
+        name: 'Acme Corp',
+        slug: 'acme',
+      });
+
+      expect(created).toMatchObject({ description: null, timezone: 'UTC' });
+    });
+
+    it('keeps the description and the time zone it is given', async () => {
+      const created = await repository.create({
+        name: 'Acme Corp',
+        slug: 'acme',
+        description: 'We make everything.',
+        timezone: 'Europe/Bucharest',
+      });
+
+      expect(created).toMatchObject({
+        description: 'We make everything.',
+        timezone: 'Europe/Bucharest',
+      });
+      await expect(repository.findBySlug('acme')).resolves.toEqual(created);
+    });
+
     it('throws ConflictError when the slug is taken', async () => {
       await repository.create({ name: 'Acme Corp', slug: 'acme' });
 
@@ -90,6 +114,36 @@ export function organizationsRepositoryContract(
       const updated = await repository.update('acme', { operatorNote: null });
 
       expect(updated?.operatorNote).toBeNull();
+    });
+
+    it('changes the description and the time zone', async () => {
+      const created = await repository.create({
+        name: 'Acme Corp',
+        slug: 'acme',
+      });
+      const changes = {
+        description: 'We make everything.',
+        timezone: 'Europe/Bucharest',
+      };
+
+      const updated = await repository.update('acme', changes);
+
+      expect(updated).toEqual({ ...created, ...changes });
+      await expect(repository.findBySlug('acme')).resolves.toEqual(updated);
+    });
+
+    it('removes the description when the change is null, and not when it is undefined', async () => {
+      await repository.create({
+        name: 'Acme Corp',
+        slug: 'acme',
+        description: 'We make everything.',
+      });
+
+      const kept = await repository.update('acme', { description: undefined });
+      const removed = await repository.update('acme', { description: null });
+
+      expect(kept?.description).toBe('We make everything.');
+      expect(removed?.description).toBeNull();
     });
 
     it('changes only the organization with this slug', async () => {
