@@ -20,6 +20,46 @@ services:
       interval: 2s
       timeout: 2s
       retries: 15
+  api:
+    profiles: [replicas]
+    # Two containers from one definition. They have no port on the host: requests
+    # reach them through the proxy.
+    deploy:
+      replicas: 2
+    image: node:26.13.1-slim
+    working_dir: /app
+    volumes:
+      # This folder, read-only: the containers run the dist/ on your disk.
+      - .:/app:ro
+    command: ["node", "dist/main"]
+    # A small first process that passes docker stop's signal on. Node ignores the
+    # signal when it's the container's first process itself.
+    init: true
+    environment:
+      # Inside Compose's network the database is called db, on its own port.
+      # The password is for local development only.
+      DATABASE_URL: postgresql://workspace:workspace@db:5432/workspace?application_name=workspace-api
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # 200 from GET /health means this copy is up and reaches the database.
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1))"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  proxy:
+    profiles: [replicas]
+    image: nginx:1.30.9-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
 
 volumes:
   db-data:

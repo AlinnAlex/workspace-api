@@ -29,6 +29,19 @@ The API is then on http://localhost:3000, with its documentation at http://local
 curl -s localhost:3000/organizations/acme
 ```
 
+## Run it as production does
+
+```
+npm run start:replicas
+npm run smoke
+docker compose stop api proxy
+```
+
+Two copies of the build run behind an nginx proxy, on http://localhost:8080, and any request can
+reach either of them. So the API keeps nothing in its own memory that the other copy would need to
+know. The smoke test sends 20 seconds of light traffic through the proxy and fails on one wrong
+answer.
+
 ## Check it
 
 ```
