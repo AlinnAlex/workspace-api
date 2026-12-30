@@ -37,6 +37,7 @@ describe('the OpenAPI document', () => {
     expect(Object.keys(paths).sort()).toEqual([
       '/organizations',
       '/organizations/{slug}',
+      '/users',
     ]);
     const success = [
       paths['/organizations']?.post?.responses['201'],
@@ -95,6 +96,8 @@ describe('the OpenAPI document', () => {
       '400',
       '404',
     ]);
+    // No 409: it would tell anyone which emails have an account.
+    expect(answers(paths['/users']?.post)).toEqual(['202', '400']);
   });
 
   it("describes an organization's description and time zone", () => {
