@@ -19,5 +19,7 @@ export function aNewOrganization(
     // explicit `slug: undefined` over the default.
     name: values.name ?? 'Acme Corp',
     slug: values.slug ?? `test-${randomUUID().slice(-12)}`,
+    description: values.description ?? null,
+    timezone: values.timezone ?? 'UTC'
   };
 }

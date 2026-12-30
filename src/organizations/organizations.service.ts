@@ -3,14 +3,24 @@ import { InvalidInputError, NotFoundError } from '../common/errors.js';
 import type { Organization, Plan } from './organization.js';
 import { OrganizationsRepository } from './organizations.repository.js';
 import { checkSlug, deriveSlug } from './slug.js';
+import { time } from 'node:console';
 
 export interface CreateOrganizationInput {
   name: string;
   /** Derived from the name when left out. */
   slug?: string;
+  description?: string | null;
+  timezone?: string
+}
+
+export interface UpdateOrganizationInput {
+  name?: string;
+  description?: string | null;
+  timezone?: string
 }
 
 const MAX_NAME_LENGTH = 100;
+const MAX_DESCRIPTION_LENGTH = 500
 
 /**
  * What the product does with organizations, one method per use case. It
@@ -24,12 +34,14 @@ export class OrganizationsService {
   /** Throws InvalidInputError if a rule is broken, ConflictError if the slug is taken. */
   async create(input: CreateOrganizationInput): Promise<Organization> {
     const name = checkName(input.name);
+    const description = checkDescription(input.description)
+    const timezone = checkTimezone(input.timezone)
     const slug = input.slug ?? deriveSlug(name);
     checkSlug(slug);
 
     // No "is the slug free?" lookup first: the unique constraint answers that,
     // and the repository turns its answer into a ConflictError.
-    return this.repository.create({ name, slug });
+    return this.repository.create({ name, slug, description, timezone });
   }
 
   /** Throws NotFoundError if no organization has this slug. */
@@ -41,28 +53,34 @@ export class OrganizationsService {
     return organization;
   }
 
-  /**
-   * Gives the organization a new name. The slug stays as it was, so links to
-   * the organization keep working.
-   *
-   * Throws InvalidInputError if the name breaks a rule, NotFoundError if no
-   * organization has this slug.
-   */
-  async rename(slug: string, newName: string): Promise<Organization> {
-    const name = checkName(newName);
-    const organization = await this.repository.update(slug, { name });
+  async update(slug: string, input: UpdateOrganizationInput): Promise<Organization> {
+    if (Object.keys(input).length === 0) {
+      throw new InvalidInputError("Object cannot be empty")
+    }
+
+    const name = input.name !== undefined ? checkName(input.name) : undefined
+    const description = input.description !== undefined ? checkDescription(input.description) : undefined
+    const timezone = input.timezone !== undefined ? checkTimezone(input.timezone) : undefined
+
+    const updateObject = {
+      name,
+      description,
+      timezone
+    }
+
+    const organization = await this.repository.update(slug, updateObject);
     if (organization === null) {
       throw notFound(slug);
     }
     return organization;
   }
 
-    /**
-   * Replaces the operator's note on the organization. An empty note (only
-   * spaces, or nothing) removes it.
-   *
-   * Throws NotFoundError if no organization has this slug.
-   */
+  /**
+ * Replaces the operator's note on the organization. An empty note (only
+ * spaces, or nothing) removes it.
+ *
+ * Throws NotFoundError if no organization has this slug.
+ */
   async setOperatorNote(slug: string, note: string): Promise<Organization> {
     const trimmed = note.trim();
     const organization = await this.repository.update(slug, {
@@ -95,6 +113,40 @@ function checkName(name: string): string {
     throw new InvalidInputError(message, 'name', 'too_long');
   }
   return trimmed;
+}
+
+function checkDescription(description: string | null | undefined): string | null {
+  if (description) {
+    const trimmed = description.trim();
+    const message = `description must be 1 to ${MAX_DESCRIPTION_LENGTH} characters`;
+    if (trimmed.length === 0) {
+      return null
+    }
+    if (trimmed.length > MAX_DESCRIPTION_LENGTH) {
+      throw new InvalidInputError(message, 'description', 'too_long');
+    }
+    return trimmed;
+  }
+
+  return null;
+}
+
+function checkTimezone(timeZone?: string): string | undefined {
+  try {
+    const formatter = new Intl.DateTimeFormat(undefined, { timeZone: timeZone});
+    const resolvedZone = formatter.resolvedOptions().timeZone;
+
+    if (/^[+-]/.test(resolvedZone)) {
+      throw new RangeError(`Offset time zones are not allowed: ${timeZone}`);
+    }
+    return timeZone
+  } catch (error) {
+    throw new InvalidInputError(
+      `Invalid time zone: ${timeZone}`,
+      'timezone',
+      'invalid_format'
+    )
+  }
 }
 
 function notFound(slug: string): NotFoundError {

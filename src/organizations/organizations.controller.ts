@@ -86,7 +86,7 @@ export class OrganizationsController {
     @Param('slug') slug: string,
     @Body({ schema: updateOrganizationBody }) body: UpdateOrganizationBody,
   ): Promise<OrganizationResponse> {
-    const organization = await this.organizations.rename(slug, body.name);
+    const organization = await this.organizations.update(slug, body);
     return toOrganizationResponse(organization);
   }
 }

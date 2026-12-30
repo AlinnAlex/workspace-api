@@ -38,6 +38,8 @@ export class InMemoryOrganizationsRepository implements OrganizationsRepositoryS
       plan: 'free',
       createdAt: new Date(),
       operatorNote: null,
+      description: data.description ?? null,
+      timezone: data.timezone ?? 'UTC'
     };
     this.organizations.set(organization.slug, organization);
     return Promise.resolve(organization);

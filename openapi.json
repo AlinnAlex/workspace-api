@@ -17,6 +17,13 @@
                   },
                   "slug": {
                     "type": "string"
+                  },
+                  "description": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "timezone": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -132,11 +139,15 @@
                 "properties": {
                   "name": {
                     "type": "string"
+                  },
+                  "description": {
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "timezone": {
+                    "type": "string"
                   }
-                },
-                "required": [
-                  "name"
-                ]
+                }
               }
             }
           }
@@ -211,13 +222,22 @@
             "type": "string",
             "format": "date-time",
             "description": "When it was created, as an ISO 8601 timestamp in UTC."
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
           }
         },
         "required": [
           "slug",
           "name",
           "plan",
-          "createdAt"
+          "createdAt",
+          "description",
+          "timezone"
         ]
       },
       "ProblemDetails": {
