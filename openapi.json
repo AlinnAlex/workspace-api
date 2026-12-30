@@ -193,7 +193,7 @@
   "info": {
     "title": "Workspace API",
     "description": "Organizations, members and tasks of a team workspace.",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "contact": {}
   },
   "tags": [],

@@ -133,7 +133,7 @@ function checkDescription(description: string | null | undefined): string | null
 
 function checkTimezone(timeZone?: string): string | undefined {
   try {
-    const formatter = new Intl.DateTimeFormat(undefined, { timeZone: timeZone});
+    const formatter = new Intl.DateTimeFormat(undefined, { timeZone: timeZone });
     const resolvedZone = formatter.resolvedOptions().timeZone;
 
     if (/^[+-]/.test(resolvedZone)) {
@@ -141,6 +141,9 @@ function checkTimezone(timeZone?: string): string | undefined {
     }
     return timeZone
   } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
     throw new InvalidInputError(
       `Invalid time zone: ${timeZone}`,
       'timezone',

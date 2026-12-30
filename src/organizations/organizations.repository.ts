@@ -7,8 +7,8 @@ import type { Organization, Plan } from './organization.js';
 export interface NewOrganization {
   name: string;
   slug: string;
-  timezone: string | undefined;
-  description: string | null;
+  timezone?: string;
+  description?: string | null;
 }
 
 /** The fields a use case may change. The slug isn't one: it never changes. */
@@ -16,6 +16,8 @@ export interface OrganizationChanges {
   name?: string;
   plan?: Plan;
   operatorNote?: string | null;
+  description?: string | null
+  timezone?: string
 }
 
 /**

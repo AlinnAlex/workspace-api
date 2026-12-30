@@ -62,6 +62,11 @@ export class InMemoryOrganizationsRepository implements OrganizationsRepositoryS
         changes.operatorNote === undefined
           ? current.operatorNote
           : changes.operatorNote,
+      description:
+        changes.description === undefined
+          ? current.description
+          : changes.description,
+      timezone: changes.timezone ?? current.timezone,
     };
     this.organizations.set(slug, updated);
     return Promise.resolve(updated);
