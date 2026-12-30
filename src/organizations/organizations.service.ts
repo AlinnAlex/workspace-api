@@ -3,7 +3,6 @@ import { InvalidInputError, NotFoundError } from '../common/errors.js';
 import type { Organization, Plan } from './organization.js';
 import { OrganizationsRepository } from './organizations.repository.js';
 import { checkSlug, deriveSlug } from './slug.js';
-import { time } from 'node:console';
 
 export interface CreateOrganizationInput {
   name: string;
@@ -55,7 +54,7 @@ export class OrganizationsService {
 
   async update(slug: string, input: UpdateOrganizationInput): Promise<Organization> {
     if (Object.keys(input).length === 0) {
-      throw new InvalidInputError("Object cannot be empty")
+      throw new InvalidInputError('give at least one of name, description and timezone')
     }
 
     const name = input.name !== undefined ? checkName(input.name) : undefined
@@ -118,7 +117,7 @@ function checkName(name: string): string {
 function checkDescription(description: string | null | undefined): string | null {
   if (description) {
     const trimmed = description.trim();
-    const message = `description must be 1 to ${MAX_DESCRIPTION_LENGTH} characters`;
+    const message = `description must be at most ${MAX_DESCRIPTION_LENGTH} characters`;
     if (trimmed.length === 0) {
       return null
     }
