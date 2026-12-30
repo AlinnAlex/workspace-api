@@ -186,10 +186,11 @@ describe('organizations', () => {
       await update(slug, { name: '   ' }).expect(400);
     });
 
-    it('answers 400 when the body has no name', async () => {
+    it('answers 400 when the body names nothing to change', async () => {
       const slug = await givenOrganization();
 
       await update(slug, {}).expect(400);
+      await update(slug, { plan: 'enterprise' }).expect(400);
     });
 
     it('answers 400 when the name is not a string', async () => {
@@ -223,7 +224,14 @@ describe('organizations', () => {
   // other. These look at the whole body, not at a few fields of it, because
   // the bug they guard against is a field nobody asked for.
   describe('what a client sees', () => {
-    const PUBLIC_FIELDS = ['createdAt', 'name', 'plan', 'slug'];
+    const PUBLIC_FIELDS = [
+      'createdAt',
+      'description',
+      'name',
+      'plan',
+      'slug',
+      'timezone',
+    ];
 
     function fieldsOf(body: object): string[] {
       return Object.keys(body).sort();

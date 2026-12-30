@@ -12,11 +12,15 @@ import { Organization, PLANS } from './organization.js';
 export const createOrganizationBody = z.object({
   name: z.string(),
   slug: z.string().optional(),
+  description: z.string().optional().nullable(),
+  timezone: z.string().optional()
 });
 
-/** A PATCH holds the fields to change. The name is the only one a client may change. */
+
 export const updateOrganizationBody = z.object({
-  name: z.string(),
+  name: z.string().optional(),
+  description: z.string().optional().nullable(),
+  timezone: z.string().optional()
 });
 
 export type UpdateOrganizationBody = z.infer<typeof updateOrganizationBody>;
@@ -40,6 +44,8 @@ export const organizationResponse = z
       format: 'date-time',
       description: 'When it was created, as an ISO 8601 timestamp in UTC.',
     }),
+    description: z.string().nullable(),
+    timezone: z.string()
   })
   .meta({ id: 'Organization' });
 export type OrganizationResponse = z.infer<typeof organizationResponse>;
@@ -55,6 +61,8 @@ export function toOrganizationResponse(
     slug: organization.slug,
     name: organization.name,
     plan: organization.plan,
+    description: organization.description,
+    timezone: organization.timezone,
     createdAt: organization.createdAt.toISOString(),
   };
 }

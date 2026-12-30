@@ -97,6 +97,20 @@ describe('the OpenAPI document', () => {
     ]);
   });
 
+  it("describes an organization's description and time zone", () => {
+    const { components } = buildOpenApiDocument(app);
+
+    // A description can be null and is always there: a client never has to
+    // tell "null" from "missing".
+    expect(components?.schemas?.Organization).toMatchObject({
+      properties: {
+        description: { type: 'string', nullable: true },
+        timezone: { type: 'string' },
+      },
+      required: expect.arrayContaining(['description', 'timezone']),
+    });
+  });
+
   // What the document promises is what clients may rely on, so it
   // promises only what the API will keep.
   describe('promises only what the API will keep', () => {

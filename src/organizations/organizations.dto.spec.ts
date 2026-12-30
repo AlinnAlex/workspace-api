@@ -9,6 +9,8 @@ describe('toOrganizationResponse', () => {
     plan: 'team',
     createdAt: new Date('2026-11-30T09:15:00.000Z'),
     operatorNote: 'Churn risk: offered 40% off until March.',
+    description: 'We make everything.',
+    timezone: 'Europe/Bucharest',
   };
 
   it('keeps the fields a client may see, and only those', () => {
@@ -17,6 +19,8 @@ describe('toOrganizationResponse', () => {
       name: 'Acme Corp',
       plan: 'team',
       createdAt: '2026-11-30T09:15:00.000Z',
+      description: 'We make everything.',
+      timezone: 'Europe/Bucharest',
     });
   });
 

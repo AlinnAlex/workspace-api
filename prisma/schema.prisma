@@ -29,6 +29,8 @@ model Organization {
   // The unique constraint is the rule: two organizations can never share a
   // slug, whatever the code above the database checks or forgets to check.
   slug      String   @unique
+  description String? @db.VarChar(500)
+  timezone String @default("UTC") @db.VarChar(64)
   plan      Plan     @default(free)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   operatorNote String? @map("operator_note")

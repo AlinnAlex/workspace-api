@@ -10,6 +10,8 @@ export interface Organization {
   id: string;
   name: string;
   slug: string;
+  description: string | null
+  timezone: string
   plan: Plan;
   createdAt: Date;
   /** The operator's private note (`org:note`), or null. Never shown to customers. */

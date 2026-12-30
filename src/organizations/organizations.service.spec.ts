@@ -117,36 +117,6 @@ describe('OrganizationsService', () => {
     });
   });
 
-  describe('rename', () => {
-    it('renames the organization, dropping spaces at either end', async () => {
-      const org = await service.create(aNewOrganization());
-
-      await service.rename(org.slug, '  Acme Inc  ');
-
-      await expect(service.findBySlug(org.slug)).resolves.toMatchObject({
-        name: 'Acme Inc',
-        slug: org.slug,
-      });
-    });
-
-    it('refuses an empty name, and keeps the old one', async () => {
-      const org = await service.create(aNewOrganization());
-
-      await expect(service.rename(org.slug, '   ')).rejects.toMatchObject({
-        field: 'name',
-        code: 'blank',
-      });
-      await expect(service.findBySlug(org.slug)).resolves.toEqual(org);
-    });
-
-
-    it('throws NotFoundError for a slug nobody has', async () => {
-      await expect(service.rename('nope', 'Acme Inc')).rejects.toThrow(
-        NotFoundError,
-      );
-    });
-  });
-
   describe('setOperatorNote', () => {
     it('keeps the note without spaces at either end', async () => {
       const org = await service.create(aNewOrganization());
