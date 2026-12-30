@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConflictError } from '../common/errors.js';
-import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { isUniqueViolation } from '../prisma/unique-violation.js';
 import type { Organization, Plan } from './organization.js';
 
 export interface NewOrganization {
@@ -58,13 +58,4 @@ export class OrganizationsRepository {
     });
     return updated ?? null;
   }
-}
-
-// P2002 is Prisma's code for "a unique constraint refused this row". This file
-// is the only place in the app that knows it.
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2002'
-  );
 }
