@@ -39,7 +39,9 @@ describe('the OpenAPI document', () => {
       '/organizations/{slug}',
       '/sessions',
       '/sessions/current',
+      '/sessions/current/access-token',
       '/users',
+      '/users/me',
     ]);
     const success = [
       paths['/organizations']?.post?.responses['201'],
@@ -70,11 +72,13 @@ describe('the OpenAPI document', () => {
       },
     );
     expect(Object.keys(components?.schemas ?? {}).sort()).toEqual([
+      'AccessToken',
       'FieldError',
       'NewSession',
       'Organization',
       'ProblemDetails',
       'Session',
+      'User',
     ]);
   });
 
@@ -104,15 +108,25 @@ describe('the OpenAPI document', () => {
     expect(answers(paths['/users']?.post)).toEqual(['202', '400']);
     expect(answers(paths['/sessions']?.post)).toEqual(['201', '400', '401']);
     expect(answers(paths['/sessions/current']?.get)).toEqual(['200', '401']);
+    expect(answers(paths['/sessions/current/access-token']?.post)).toEqual([
+      '200',
+      '401',
+    ]);
+    expect(answers(paths['/users/me']?.get)).toEqual(['200', '401']);
   });
 
-  it('says which routes need a token, and how to send it', () => {
+  it('says which routes need which token, and how to send it', () => {
     const { paths, components } = buildOpenApiDocument(app);
 
     expect(components?.securitySchemes).toMatchObject({
       bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'random' },
+      accessToken: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
     });
     expect(paths['/sessions/current']?.get?.security).toEqual([{ bearer: [] }]);
+    expect(paths['/sessions/current/access-token']?.post?.security).toEqual([
+      { bearer: [] },
+    ]);
+    expect(paths['/users/me']?.get?.security).toEqual([{ accessToken: [] }]);
     expect(paths['/sessions']?.post?.security).toBeUndefined();
   });
 

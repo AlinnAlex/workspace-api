@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { StartedSession } from './sessions.service.js';
 import { User } from '../users/user.js';
-import { Caller } from './caller.js';
+import { Caller } from '../common/caller.js';
 
 /** What a person fills in to sign in. */
 export const signInBody = z.object({
@@ -48,7 +48,32 @@ export type SessionResponse = z.infer<typeof sessionResponse>;
 export function toSessionResponse(user: User, caller: Caller): SessionResponse {
   return {
     user: { email: user.email, displayName: user.displayName },
-    expiresAt: caller.sessionExpiresAt.toISOString(),
+    expiresAt: caller.expiresAt.toISOString(),
   };
 }
 
+/** A token for the routes outside /sessions. */
+export const accessTokenResponse = z
+  .object({
+    accessToken: z.string().meta({
+      description:
+        'For the routes outside /sessions: send it as "Authorization: Bearer <accessToken>". Anybody who holds it can read what it says.',
+    }),
+    expiresAt: z.string().meta({
+      format: 'date-time',
+      description:
+        'When the access token stops working, as an ISO 8601 timestamp in UTC. Ask for a new one before then.',
+    }),
+  })
+  .meta({ id: 'AccessToken' });
+export type AccessTokenResponse = z.infer<typeof accessTokenResponse>;
+
+export function toAccessTokenResponse(issued: {
+  accessToken: string;
+  expiresAt: Date;
+}): AccessTokenResponse {
+  return {
+    accessToken: issued.accessToken,
+    expiresAt: issued.expiresAt.toISOString(),
+  };
+}

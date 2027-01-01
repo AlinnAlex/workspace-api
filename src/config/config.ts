@@ -16,6 +16,9 @@ export abstract class AppConfig {
   abstract readonly databaseUrl: string;
   /** The least severe level that gets logged; every level above it does too. */
   abstract readonly logLevel: LogLevel;
+    /** Signs the access tokens. Whoever has it can be anybody: never log it. */
+  abstract readonly accessTokenSecret: string;
+
 }
 
 // The message for a variable that's missing, or for one that's set but wrong.
@@ -43,6 +46,12 @@ const envSchema = z.object({
       error: problem('must be one of verbose, debug, log, warn, error, fatal'),
     })
     .default('log'),
+    // 32 random bytes are 43 characters in base64url. No default: everybody who
+  // reads this repository would know it.
+  ACCESS_TOKEN_SECRET: z
+    .string({ error: problem('must be at least 43 characters') })
+    .min(43, { error: 'must be at least 43 characters' }),
+
 });
 
 /**
@@ -69,5 +78,7 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     port: result.data.PORT,
     databaseUrl: result.data.DATABASE_URL,
     logLevel: result.data.LOG_LEVEL,
+    accessTokenSecret: result.data.ACCESS_TOKEN_SECRET,
+
   });
 }

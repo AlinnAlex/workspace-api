@@ -239,6 +239,42 @@
         ]
       }
     },
+    "/users/me": {
+      "get": {
+        "operationId": "UsersController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No access token, or one that is no good.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/sessions": {
       "post": {
         "operationId": "SessionsController_signIn",
@@ -346,12 +382,48 @@
           "Sessions"
         ]
       }
+    },
+    "/sessions/current/access-token": {
+      "post": {
+        "operationId": "SessionsController_accessToken",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "An access token, good for 15 minutes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessToken"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one whose session has ended.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Sessions"
+        ]
+      }
     }
   },
   "info": {
     "title": "Workspace API",
     "description": "Organizations, members and tasks of a team workspace.",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "contact": {}
   },
   "tags": [],
@@ -363,6 +435,12 @@
         "bearerFormat": "random",
         "type": "http",
         "description": "The token that POST /sessions answers with."
+      },
+      "accessToken": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "description": "The token that POST /sessions/current/access-token answers with."
       }
     },
     "schemas": {
@@ -404,6 +482,21 @@
           "createdAt",
           "description",
           "timezone"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "displayName"
         ]
       },
       "NewSession": {
@@ -450,6 +543,24 @@
         },
         "required": [
           "user",
+          "expiresAt"
+        ]
+      },
+      "AccessToken": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "For the routes outside /sessions: send it as \"Authorization: Bearer <accessToken>\". Anybody who holds it can read what it says."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the access token stops working, as an ISO 8601 timestamp in UTC. Ask for a new one before then."
+          }
+        },
+        "required": [
+          "accessToken",
           "expiresAt"
         ]
       },

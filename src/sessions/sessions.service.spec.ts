@@ -58,7 +58,7 @@ describe('SessionsService', () => {
       expect(expiresAt.getTime()).toBeGreaterThanOrEqual(before + 30 * DAY_MS);
       expect(expiresAt.getTime()).toBeLessThanOrEqual(after + 30 * DAY_MS);
       const caller = await service.findCaller(token);
-      expect(caller.sessionExpiresAt).toEqual(expiresAt);
+      expect(caller.expiresAt).toEqual(expiresAt);
     });
 
     it('keeps the other devices signed in', async () => {

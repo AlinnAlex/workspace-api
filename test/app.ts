@@ -16,6 +16,7 @@ type Env = Record<string, string | undefined>;
  *   never the one you develop against.
  * - LOG_LEVEL: error. A passing run prints nothing; an unexpected error, the
  *   thing you'd want to see, still prints.
+ * - ACCESS_TOKEN_SECRET: one that is only for tests, and signs nothing else.
  *
  * A test that needs something else says so: `testConfig({ LOG_LEVEL: 'log' })`.
  */
@@ -23,6 +24,7 @@ export function testConfig(env: Env = {}): AppConfig {
   return loadConfig({
     DATABASE_URL: inject('databaseUrl'),
     LOG_LEVEL: 'error',
+    ACCESS_TOKEN_SECRET: 'a-secret-for-tests-that-is-43-characters-ok',
     ...env,
   });
 }
