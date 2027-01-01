@@ -39,6 +39,9 @@ services:
       # Inside Compose's network the database is called db, on its own port.
       # The password is for local development only.
       DATABASE_URL: postgresql://workspace:workspace@db:5432/workspace?application_name=workspace-api
+            # From your .env. Both copies need the same one: each has to accept the
+      # tokens that the other signed.
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:-}
     depends_on:
       db:
         condition: service_healthy

@@ -20,7 +20,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
     .setTitle('Workspace API')
     .setDescription('Organizations, members and tasks of a team workspace.')
-    .setVersion('1.3.0')
+    .setVersion('1.4.0')
     .addBearerAuth({
       type: 'http',
       scheme: 'bearer',
