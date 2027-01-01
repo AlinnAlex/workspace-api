@@ -12,7 +12,8 @@ describe('UsersRepository', () => {
   });
 
   usersRepositoryContract(async () => {
-    await prisma.$executeRaw`TRUNCATE users`;
+    // CASCADE empties the tables that point at users too.
+    await prisma.$executeRaw`TRUNCATE users CASCADE`;
     return new UsersRepository(prisma);
   });
 });

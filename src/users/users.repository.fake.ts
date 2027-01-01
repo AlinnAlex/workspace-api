@@ -41,4 +41,13 @@ export class InMemoryUsersRepository implements UsersRepositoryShape {
         : { userId: row.user.id, passwordHash: row.passwordHash },
     );
   }
+
+  findById(id: string): Promise<User | null> {
+    for (const { user } of this.rows.values()) {
+      if (user.id === id) {
+        return Promise.resolve(user);
+      }
+    }
+    return Promise.resolve(null);
+  }
 }

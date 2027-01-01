@@ -13,7 +13,7 @@
   },
   "overrides": [
     {
-      "files": ["src/**/*.controller.ts", "src/cli/**/*.ts"],
+      "files": ["src/**/*.controller.ts", "src/**/*.guard.ts", "src/cli/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -21,7 +21,7 @@
             "patterns": [
               {
                 "group": ["**/prisma/*", "**/generated/**", "**/*.repository.js"],
-                "message": "Entry points (controllers, CLI commands) call services, never the database."
+                "message": "Entry points (controllers, guards, CLI commands) call services, never the database."
               }
             ]
           }

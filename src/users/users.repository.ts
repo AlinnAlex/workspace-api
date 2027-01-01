@@ -45,4 +45,12 @@ export class UsersRepository {
     });
     return user && { userId: user.id, passwordHash: user.passwordHash };
   }
+
+    /** Null if no user has this ID. */
+  async findById(id: string): Promise<User | null> {
+    return this.prisma.user.findUnique({
+      where: { id },
+      omit: { passwordHash: true },
+    });
+  }
 }

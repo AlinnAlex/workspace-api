@@ -37,6 +37,8 @@ describe('the OpenAPI document', () => {
     expect(Object.keys(paths).sort()).toEqual([
       '/organizations',
       '/organizations/{slug}',
+      '/sessions',
+      '/sessions/current',
       '/users',
     ]);
     const success = [
@@ -69,8 +71,10 @@ describe('the OpenAPI document', () => {
     );
     expect(Object.keys(components?.schemas ?? {}).sort()).toEqual([
       'FieldError',
+      'NewSession',
       'Organization',
       'ProblemDetails',
+      'Session',
     ]);
   });
 
@@ -98,6 +102,18 @@ describe('the OpenAPI document', () => {
     ]);
     // No 409: it would tell anyone which emails have an account.
     expect(answers(paths['/users']?.post)).toEqual(['202', '400']);
+    expect(answers(paths['/sessions']?.post)).toEqual(['201', '400', '401']);
+    expect(answers(paths['/sessions/current']?.get)).toEqual(['200', '401']);
+  });
+
+  it('says which routes need a token, and how to send it', () => {
+    const { paths, components } = buildOpenApiDocument(app);
+
+    expect(components?.securitySchemes).toMatchObject({
+      bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'random' },
+    });
+    expect(paths['/sessions/current']?.get?.security).toEqual([{ bearer: [] }]);
+    expect(paths['/sessions']?.post?.security).toBeUndefined();
   });
 
   it("describes an organization's description and time zone", () => {

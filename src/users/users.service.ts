@@ -1,8 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { checkEmail } from './email.js';
-import { checkPassword, hashPassword } from './password.js';
+import { checkPassword, hashPassword, passwordMatches } from './password.js';
 import { UsersRepository } from './users.repository.js';
-import { ConflictError, InvalidInputError } from '../common/errors.js';
+import {
+    ConflictError,
+    InvalidInputError,
+    NotFoundError,
+    UnauthenticatedError,
+} from '../common/errors.js';
+import { User } from './user.js';
+
 
 
 export interface RegisterInput {
@@ -12,6 +19,8 @@ export interface RegisterInput {
 }
 
 const MAX_DISPLAY_NAME_LENGTH = 100;
+const WRONG_CREDENTIALS = 'the email or password is wrong';
+
 
 /** What the product does with accounts, one method per use case. */
 @Injectable()
@@ -43,6 +52,33 @@ export class UsersService {
         }
     }
 
+    /**
+        * Whose account it is, if the password is right. Throws
+        * UnauthenticatedError if not, without saying whether the email or the
+        * password was wrong.
+        */
+    async checkCredentials(email: string, password: string): Promise<string> {
+        const credentials = await this.repository.findCredentials(checkEmail(email));
+        if (credentials === null) {
+            // There's nothing to compare with, but do the slow part anyway. An
+            // answer that comes back at once says "no account with this email".
+            await hashPassword(password);
+            throw new UnauthenticatedError(WRONG_CREDENTIALS);
+        }
+        if (!(await passwordMatches(credentials.passwordHash, password))) {
+            throw new UnauthenticatedError(WRONG_CREDENTIALS);
+        }
+        return credentials.userId;
+    }
+
+    /** Throws NotFoundError if no user has this ID. */
+    async findById(id: string): Promise<User> {
+        const user = await this.repository.findById(id);
+        if (user === null) {
+            throw new NotFoundError('this user does not exist');
+        }
+        return user;
+    }
 }
 
 function checkDisplayName(displayName: string): string {

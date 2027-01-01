@@ -1,4 +1,4 @@
-import { InvalidInputError } from '../common/errors.js';
+import { InvalidInputError, UnauthenticatedError } from '../common/errors.js';
 import { passwordMatches } from './password.js';
 import { aNewUser } from './users.builder.js';
 import {
@@ -75,6 +75,39 @@ describe('UsersService', () => {
 
       expect(refusal).toBeInstanceOf(InvalidInputError);
       expect(refusal).toMatchObject({ field, code });
+    });
+  });
+
+  describe('checkCredentials', () => {
+    beforeEach(async () => {
+      await service.register(
+        aNewUser({ email: 'dana@example.com', password: 'three small cats' }),
+      );
+    });
+
+    it.each(['dana@example.com', ' Dana@Example.COM '])(
+      'says whose account it is, for %j and the right password',
+      async (email) => {
+        const userId = await service.checkCredentials(email, 'three small cats');
+
+        const credentials = await repository.findCredentials('dana@example.com');
+        expect(userId).toBe(credentials?.userId);
+      },
+    );
+
+    it.each([
+      ['a wrong password', 'dana@example.com', 'four large dogs!'],
+      ['an unknown email', 'erin@example.com', 'three small cats'],
+      ['a password too short to be one', 'dana@example.com', 'short'],
+    ])('refuses %s, in the same words', async (_case, email, password) => {
+      const refusal = await service
+        .checkCredentials(email, password)
+        .catch((error: unknown) => error);
+
+      expect(refusal).toBeInstanceOf(UnauthenticatedError);
+      expect(refusal).toMatchObject({
+        message: 'the email or password is wrong',
+      });
     });
   });
 });

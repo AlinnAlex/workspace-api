@@ -8,7 +8,7 @@ import {
 import type { Response } from 'express';
 import { STATUS_CODES } from 'node:http';
 import { currentRequestId } from '../logging/request-context.js';
-import { asError, ConflictError, InvalidInputError, NotFoundError } from './errors.js';
+import { asError, ConflictError, InvalidInputError, NotFoundError, UnauthenticatedError } from './errors.js';
 import {
   RequestValidationException,
   toPointer,
@@ -34,13 +34,17 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       // The same ID the logs and the X-Request-Id header carry.
       requestId: currentRequestId(),
     };
-    host
-      .switchToHttp()
-      .getResponse<Response>()
+    const response = host.switchToHttp().getResponse<Response>();
+    if (body.status === 401) {
+      // HTTP asks for this on every 401: what to send to be let in.
+      response.set('WWW-Authenticate', 'Bearer');
+    }
+    response
       .status(body.status)
       .type('application/problem+json')
       .json(body);
   }
+
 
   private toProblem(exception: unknown): ProblemDetails {
     // The service's answers: the product's own words, and for a broken rule,
@@ -53,8 +57,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     }
     if (exception instanceof InvalidInputError) {
       const errors = exception.field
-        ? [{ 
-          pointer: toPointer([exception.field]), 
+        ? [{
+          pointer: toPointer([exception.field]),
           code: exception.code,
           detail: exception.message
         }]
@@ -72,6 +76,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     if (exception instanceof HttpException && exception.getStatus() < 500) {
       return problem(exception.getStatus(), exception.message);
     }
+
+    if (exception instanceof UnauthenticatedError) {
+      return problem(401, exception.message);
+    }
+
 
     // Anything else is a bug or an outage. Its message was written for us,
     // and can name files, tables, hosts or values from the request, so it goes
