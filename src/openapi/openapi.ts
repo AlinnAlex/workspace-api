@@ -20,7 +20,7 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     const config = new DocumentBuilder()
         .setTitle('Workspace API')
         .setDescription('Organizations, members and tasks of a team workspace.')
-        .setVersion('1.1.0')
+        .setVersion('1.2.0')
         .build();
     const document = SwaggerModule.createDocument(app, config);
     const schemas = {

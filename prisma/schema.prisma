@@ -37,3 +37,17 @@ model Organization {
 
   @@map("organizations")
 }
+
+/// A person with an account. Exists on its own, whatever organizations they
+/// belong to.
+model User {
+  id           String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  // Always lower case, so that "unique" means one account for one address.
+  email        String   @unique
+  displayName  String   @map("display_name")
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("users")
+}
+
