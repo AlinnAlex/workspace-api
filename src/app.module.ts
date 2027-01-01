@@ -15,6 +15,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { ProblemDetailsFilter } from './common/problem-details.filter.js';
 import { RequestValidationException } from './common/problem-details.js';
 import { UsersModule } from './users/users.module.js';
+import { SessionsModule } from './sessions/sessions.module.js';
 
 @Module({
   // ConfigModule and LoggingModule are here for main.ts, which reads the port
@@ -25,7 +26,8 @@ import { UsersModule } from './users/users.module.js';
     PrismaModule,
     HealthModule,
     OrganizationsModule,
-    UsersModule
+    UsersModule,
+    SessionsModule
   ],
   providers: [
     // Checks every parameter that declares a schema, such as

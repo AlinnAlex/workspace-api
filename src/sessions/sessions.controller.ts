@@ -1,0 +1,69 @@
+import { Body, Controller, Get, Post, Res, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
+import type { Response } from 'express';
+import { ApiProblemResponse } from '../common/api-problem-response.js';
+import {
+    newSessionResponse,
+    SessionResponse,
+    sessionResponse,
+    signInBody,
+    toNewSessionResponse,
+    toSessionResponse,
+    type NewSessionResponse,
+    type SignInBody,
+} from './sessions.dto.js';
+import { SessionsService } from './sessions.service.js';
+import { type Caller, CurrentCaller } from './caller.js';
+import { SignedInGuard } from './signed-in.guard.js';
+import { UsersService } from '../users/users.service.js';
+
+@Controller('sessions')
+export class SessionsController {
+    constructor(
+        private readonly sessions: SessionsService,
+        private readonly users: UsersService,
+    ) { }
+
+    /** Signs in: 201 with the token of a new session. */
+    @Post()
+    @ApiCreatedResponse({
+        description: 'The new session.',
+        standardSchema: newSessionResponse,
+        headers: {
+            Location: {
+                description: 'The URL of the session, for whoever sends its token.',
+                schema: { type: 'string', example: '/sessions/current' },
+            },
+        },
+    })
+    @ApiProblemResponse(
+        400,
+        'A value in the body is missing, of the wrong type, or not an email address.',
+    )
+    @ApiProblemResponse(
+        401,
+        "The email or the password is wrong. The answer doesn't say which.",
+    )
+    async signIn(
+        @Body({ schema: signInBody }) body: SignInBody,
+        @Res({ passthrough: true }) response: Response,
+    ): Promise<NewSessionResponse> {
+        const session = await this.sessions.signIn(body);
+        response.location('/sessions/current');
+        return toNewSessionResponse(session);
+    }
+    /** Who is signed in with the token this request carries. */
+    @Get('current')
+    @UseGuards(SignedInGuard)
+    @ApiBearerAuth()
+    @ApiOkResponse({
+        description: 'The session.',
+        standardSchema: sessionResponse,
+    })
+    @ApiProblemResponse(401, 'No token, or one whose session has ended.')
+    async current(@CurrentCaller() caller: Caller): Promise<SessionResponse> {
+        const user = await this.users.findById(caller.userId);
+        return toSessionResponse(user, caller);
+    }
+
+}

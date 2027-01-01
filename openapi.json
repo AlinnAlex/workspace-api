@@ -238,17 +238,133 @@
           "Users"
         ]
       }
+    },
+    "/sessions": {
+      "post": {
+        "operationId": "SessionsController_signIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new session.",
+            "headers": {
+              "Location": {
+                "description": "The URL of the session, for whoever sends its token.",
+                "schema": {
+                  "type": "string",
+                  "example": "/sessions/current"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A value in the body is missing, of the wrong type, or not an email address.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The email or the password is wrong. The answer doesn't say which.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Sessions"
+        ]
+      }
+    },
+    "/sessions/current": {
+      "get": {
+        "operationId": "SessionsController_current",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No token, or one whose session has ended.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Sessions"
+        ]
+      }
     }
   },
   "info": {
     "title": "Workspace API",
     "description": "Organizations, members and tasks of a team workspace.",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "contact": {}
   },
   "tags": [],
   "servers": [],
   "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "random",
+        "type": "http",
+        "description": "The token that POST /sessions answers with."
+      }
+    },
     "schemas": {
       "Organization": {
         "type": "object",
@@ -288,6 +404,53 @@
           "createdAt",
           "description",
           "timezone"
+        ]
+      },
+      "NewSession": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Send it with every request, as \"Authorization: Bearer <token>\". It is shown only here, and whoever has it is signed in as this user."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the session ends, as an ISO 8601 timestamp in UTC."
+          }
+        },
+        "required": [
+          "token",
+          "expiresAt"
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "email",
+              "displayName"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the session ends, as an ISO 8601 timestamp in UTC."
+          }
+        },
+        "required": [
+          "user",
+          "expiresAt"
         ]
       },
       "ProblemDetails": {

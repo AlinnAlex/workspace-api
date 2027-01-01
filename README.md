@@ -5,8 +5,8 @@ installation, and none of them can see another's data. It's written in TypeScrip
 PostgreSQL.
 
 I'm building it to learn backend development properly, one lesson at a time, and the history follows
-the lessons. What exists today: organizations and
-registration over a REST API, and an operator's command line. Sign-in, permissions, projects and tasks come next.
+the lessons. What exists today: organizations, registration and sign-in over a REST API, and an
+operator's command line. Permissions, projects and tasks come next.
 
 The API's contract is [`openapi.json`](openapi.json), generated from the code.
 

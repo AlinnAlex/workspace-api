@@ -1,8 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import {
-    DocumentBuilder,
-    SwaggerModule,
-    type OpenAPIObject,
+  DocumentBuilder,
+  SwaggerModule,
+  type OpenAPIObject,
 } from '@nestjs/swagger';
 import { problemDetailsSchemas } from '../common/api-problem-response.js';
 
@@ -17,19 +17,25 @@ export const OPENAPI_FILE = 'openapi.json';
  * listening port.
  */
 export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
-    const config = new DocumentBuilder()
-        .setTitle('Workspace API')
-        .setDescription('Organizations, members and tasks of a team workspace.')
-        .setVersion('1.2.0')
-        .build();
-    const document = SwaggerModule.createDocument(app, config);
-    const schemas = {
-        ...document.components?.schemas,
-        ...problemDetailsSchemas(),
-    };
-    leaveObjectsOpen(schemas);
-    document.components = { ...document.components, schemas };
-    return document;
+  const config = new DocumentBuilder()
+    .setTitle('Workspace API')
+    .setDescription('Organizations, members and tasks of a team workspace.')
+    .setVersion('1.3.0')
+    .addBearerAuth({
+      type: 'http',
+      scheme: 'bearer',
+      bearerFormat: 'random', // Nest says JWT unless told otherwise
+      description: 'The token that POST /sessions answers with.',
+    })
+    .build();
+  const document = SwaggerModule.createDocument(app, config);
+  const schemas = {
+    ...document.components?.schemas,
+    ...problemDetailsSchemas(),
+  };
+  leaveObjectsOpen(schemas);
+  document.components = { ...document.components, schemas };
+  return document;
 }
 
 /**
@@ -57,5 +63,5 @@ function leaveObjectsOpen(value: unknown): void {
  * newline, so a change to the API is a readable diff of a few lines.
  */
 export function formatOpenApiDocument(document: OpenAPIObject): string {
-    return `${JSON.stringify(document, null, 2)}\n`;
+  return `${JSON.stringify(document, null, 2)}\n`;
 }

@@ -22,6 +22,10 @@ export class NotFoundError extends DomainError {}
 /** The action clashes with what already exists, such as a taken slug. */
 export class ConflictError extends DomainError {}
 
+/** We don't know who is calling: no valid token, or a wrong email or password. */
+export class UnauthenticatedError extends DomainError {}
+
+
 /**
  * Why a value is wrong, as a word a program can compare: a client shows its
  * own message for each one. Part of the API's contract: a
