@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { aNewOrganization } from '../src/organizations/organizations.builder.js';
+import { aNewUser } from '../src/users/users.builder.js';
 import { createTestApp } from './app.js';
 
 // The API runs as several copies at once, and a client's next request can
@@ -41,5 +42,21 @@ describe('two copies of the API', () => {
       .get(`/organizations/${slug}`)
       .expect(200);
     expect(res.body).toMatchObject({ name: 'Acme Inc' });
+  });
+
+  it('knows who signed in through one copy when the other is asked', async () => {
+    const user = aNewUser();
+    await request(first.getHttpServer()).post('/users').send(user).expect(202);
+
+    const { body } = await request(first.getHttpServer())
+      .post('/sessions')
+      .send({ email: user.email, password: user.password })
+      .expect(201);
+
+    const res = await request(second.getHttpServer())
+      .get('/sessions/current')
+      .set('Authorization', `Bearer ${body.token}`)
+      .expect(200);
+    expect(res.body).toMatchObject({ user: { email: user.email } });
   });
 });

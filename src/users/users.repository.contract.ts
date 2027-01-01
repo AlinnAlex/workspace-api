@@ -64,4 +64,18 @@ export function usersRepositoryContract(
       ).resolves.toBeNull();
     });
   });
+
+  describe('findById', () => {
+    it('finds the user, without the password hash', async () => {
+      const created = await repository.create(dana);
+
+      await expect(repository.findById(created.id)).resolves.toEqual(created);
+    });
+
+    it('returns null when no user has this ID', async () => {
+      await expect(
+        repository.findById('00000000-0000-7000-8000-000000000000'),
+      ).resolves.toBeNull();
+    });
+  });
 }
