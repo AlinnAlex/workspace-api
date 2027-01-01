@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { StartedSession } from './sessions.service.js';
 import { User } from '../users/user.js';
-import { Caller } from './caller.js';
+import { Caller } from '../common/caller.js';
 
 /** What a person fills in to sign in. */
 export const signInBody = z.object({
@@ -48,7 +48,7 @@ export type SessionResponse = z.infer<typeof sessionResponse>;
 export function toSessionResponse(user: User, caller: Caller): SessionResponse {
   return {
     user: { email: user.email, displayName: user.displayName },
-    expiresAt: caller.sessionExpiresAt.toISOString(),
+    expiresAt: caller.expiresAt.toISOString(),
   };
 }
 

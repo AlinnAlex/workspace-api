@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { UsersService } from '../users/users.service.js';
 import { hashSessionToken, newSessionToken } from './session-token.js';
 import { SessionsRepository } from './sessions.repository.js';
-import { Caller } from './caller.js';
+import { Caller } from '../common/caller.js';
 import { UnauthenticatedError } from '../common/errors.js';
 
 const SESSION_LENGTH_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -48,7 +48,7 @@ export class SessionsService {
         if (session === null || session.expiresAt <= new Date()) {
             throw new UnauthenticatedError('the session has ended: sign in again');
         }
-        return { userId: session.userId, sessionExpiresAt: session.expiresAt };
+        return { userId: session.userId, expiresAt: session.expiresAt };
     }
 
 }

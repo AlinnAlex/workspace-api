@@ -13,7 +13,7 @@ import {
     type SignInBody,
 } from './sessions.dto.js';
 import { SessionsService } from './sessions.service.js';
-import { type Caller, CurrentCaller } from './caller.js';
+import { type Caller, CurrentCaller } from '../common/caller.js';
 import { SignedInGuard } from './signed-in.guard.js';
 import { UsersService } from '../users/users.service.js';
 

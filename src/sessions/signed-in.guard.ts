@@ -3,8 +3,9 @@ import {
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
+import { bearerToken } from '../common/bearer-token.js';
+import type { RequestWithCaller } from '../common/caller.js';
 import { UnauthenticatedError } from '../common/errors.js';
-import type { RequestWithCaller } from './caller.js';
 import { SessionsService } from './sessions.service.js';
 
 /**
@@ -24,10 +25,4 @@ export class SignedInGuard implements CanActivate {
     request.caller = await this.sessions.findCaller(token);
     return true;
   }
-}
-
-/** The token in "Bearer <token>", or null if the header isn't that. */
-function bearerToken(header: string | undefined): string | null {
-  const [scheme, token] = header?.split(' ') ?? [];
-  return scheme?.toLowerCase() === 'bearer' && token ? token : null;
 }
