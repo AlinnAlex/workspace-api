@@ -31,6 +31,7 @@ export const INVALID_INPUT_CODES = [
   'invalid_type',
   'blank',
   'too_long',
+  'too_short',
   'invalid_format',
   'reserved',
   'invalid',
