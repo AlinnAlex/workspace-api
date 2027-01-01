@@ -5,6 +5,7 @@ import { loadConfig } from './config.js';
 const valid = {
   PORT: '8080',
   DATABASE_URL: 'postgresql://workspace:workspace@localhost:5433/workspace',
+  ACCESS_TOKEN_SECRET: 'a-secret-for-tests-that-is-43-characters-ok',
 };
 
 describe('loadConfig', () => {
@@ -13,6 +14,7 @@ describe('loadConfig', () => {
       port: 8080,
       databaseUrl: valid.DATABASE_URL,
       logLevel: 'debug',
+      accessTokenSecret: valid.ACCESS_TOKEN_SECRET,
     });
   });
 
@@ -20,6 +22,7 @@ describe('loadConfig', () => {
     const config = loadConfig({ ...valid, HOME: '/home/someone', SHELL: 'bash' });
 
     expect(Object.keys(config).sort()).toEqual([
+      'accessTokenSecret',
       'databaseUrl',
       'logLevel',
       'port',
@@ -27,7 +30,7 @@ describe('loadConfig', () => {
   });
 
   it('uses port 3000 when PORT is not set or empty', () => {
-    expect(loadConfig({ DATABASE_URL: valid.DATABASE_URL }).port).toBe(3000);
+    expect(loadConfig({ ...valid, PORT: undefined }).port).toBe(3000);
     expect(loadConfig({ ...valid, PORT: '' }).port).toBe(3000);
   });
 
@@ -66,12 +69,31 @@ describe('loadConfig', () => {
     }
   });
 
+  // No default, not even for development: a default is in the repository, so
+  // everybody knows it, and whoever knows it can sign in as anybody.
+  it('rejects a missing or empty ACCESS_TOKEN_SECRET', () => {
+    for (const secret of [undefined, '']) {
+      expect(() =>
+        loadConfig({ ...valid, ACCESS_TOKEN_SECRET: secret }),
+      ).toThrow('ACCESS_TOKEN_SECRET is not set');
+    }
+  });
+
+  it('rejects an ACCESS_TOKEN_SECRET shorter than 32 random bytes', () => {
+    const short = valid.ACCESS_TOKEN_SECRET.slice(1);
+
+    expect(() => loadConfig({ ...valid, ACCESS_TOKEN_SECRET: short })).toThrow(
+      'ACCESS_TOKEN_SECRET must be at least 43 characters',
+    );
+  });
+
   it('reports every problem at once', () => {
     expect(() => loadConfig({ PORT: '3O00' })).toThrow(
       [
         'Invalid configuration:',
         '  PORT must be a whole number from 1 to 65535',
         '  DATABASE_URL is not set',
+        '  ACCESS_TOKEN_SECRET is not set',
       ].join('\n'),
     );
   });

@@ -59,4 +59,25 @@ describe('two copies of the API', () => {
       .expect(200);
     expect(res.body).toMatchObject({ user: { email: user.email } });
   });
+
+  // A key that each copy made up for itself at startup would fail here.
+  it('accepts an access token from one copy when the other is asked', async () => {
+    const user = aNewUser();
+    await request(first.getHttpServer()).post('/users').send(user).expect(202);
+    const signIn = await request(first.getHttpServer())
+      .post('/sessions')
+      .send({ email: user.email, password: user.password })
+      .expect(201);
+
+    const { body } = await request(first.getHttpServer())
+      .post('/sessions/current/access-token')
+      .set('Authorization', `Bearer ${signIn.body.token}`)
+      .expect(200);
+
+    const res = await request(second.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${body.accessToken}`)
+      .expect(200);
+    expect(res.body).toMatchObject({ email: user.email });
+  });
 });
