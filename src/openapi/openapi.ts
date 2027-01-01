@@ -27,6 +27,16 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
       bearerFormat: 'random', // Nest says JWT unless told otherwise
       description: 'The token that POST /sessions answers with.',
     })
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description:
+          'The token that POST /sessions/current/access-token answers with.',
+      },
+      'accessToken',
+    )
     .build();
   const document = SwaggerModule.createDocument(app, config);
   const schemas = {

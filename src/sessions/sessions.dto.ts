@@ -52,3 +52,28 @@ export function toSessionResponse(user: User, caller: Caller): SessionResponse {
   };
 }
 
+/** A token for the routes outside /sessions. */
+export const accessTokenResponse = z
+  .object({
+    accessToken: z.string().meta({
+      description:
+        'For the routes outside /sessions: send it as "Authorization: Bearer <accessToken>". Anybody who holds it can read what it says.',
+    }),
+    expiresAt: z.string().meta({
+      format: 'date-time',
+      description:
+        'When the access token stops working, as an ISO 8601 timestamp in UTC. Ask for a new one before then.',
+    }),
+  })
+  .meta({ id: 'AccessToken' });
+export type AccessTokenResponse = z.infer<typeof accessTokenResponse>;
+
+export function toAccessTokenResponse(issued: {
+  accessToken: string;
+  expiresAt: Date;
+}): AccessTokenResponse {
+  return {
+    accessToken: issued.accessToken,
+    expiresAt: issued.expiresAt.toISOString(),
+  };
+}
